@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Haulio · Logistics & Supply Chain Management (Editorial UI · Complete)</title>
+<title>Haulio · Enterprise LSCM Platform</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
@@ -16,7 +18,7 @@
     --ink-soft:#5a5750;
     --muted:#98948b;
     --line:#eae6dd;
-    --accent:#2e6b3e;      /* forest green */
+    --accent:#2e6b3e;
     --accent-soft:#e3efe5;
     --amber:#c9873f;
     --amber-soft:#f9efdf;
@@ -34,21 +36,17 @@
   *{margin:0;padding:0;box-sizing:border-box;}
   body{
     font-family:'DM Sans',sans-serif;
-    background:var(--bg);
-    color:var(--ink);
-    min-height:100vh;
-    display:flex;justify-content:center;align-items:center;
-    padding:20px;
+    background:var(--bg);color:var(--ink);
+    min-height:100vh;display:flex;justify-content:center;align-items:center;
+    padding:18px;
     background-image:
       radial-gradient(circle at 12% 8%, #e9f0e4 0%, transparent 32%),
       radial-gradient(circle at 88% 92%, #f6e9d8 0%, transparent 30%);
-    transition:background .25s, color .25s;
   }
 
-  /* ===== LOGIN SCREEN OVERLAY ===== */
+  /* ===== ZERO-LEAK LOGIN SCREEN ===== */
   .login-screen{
-    position:fixed;inset:0;z-index:500;
-    background:var(--bg);
+    position:fixed;inset:0;z-index:500;background:var(--bg);
     background-image:
       radial-gradient(circle at 15% 15%, #e9f0e4 0%, transparent 38%),
       radial-gradient(circle at 85% 85%, #f6e9d8 0%, transparent 35%);
@@ -56,253 +54,133 @@
   }
   .login-screen.hidden{display:none;}
   .login-card{
-    width:100%;max-width:460px;
-    background:var(--surface);
-    border:1px solid var(--line);
-    border-radius:32px;
-    padding:36px;
+    width:100%;max-width:430px;background:var(--surface);
+    border:1px solid var(--line);border-radius:32px;padding:38px;
     box-shadow:var(--shadow-lg);
   }
-  .demo-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;}
-  .demo-btn{
-    font-family:inherit;font-size:11px;font-weight:600;
-    padding:7px 12px;border-radius:30px;
-    background:var(--surface-2);border:1px solid var(--line);
-    color:var(--ink-soft);cursor:pointer;transition:.15s;
-  }
-  .demo-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
 
   /* ===== SHELL ===== */
   .shell{
-    width:100%;max-width:1440px;height:930px;
-    background:var(--surface);
-    border-radius:32px;
-    box-shadow:var(--shadow-lg);
-    border:1px solid var(--line);
-    display:flex;flex-direction:column;
-    overflow:hidden;
-    position:relative;
+    width:100%;max-width:1440px;height:930px;background:var(--surface);
+    border-radius:32px;box-shadow:var(--shadow-lg);border:1px solid var(--line);
+    display:flex;flex-direction:column;overflow:hidden;position:relative;
   }
-
-  /* ===== HEADER ===== */
   .header{
-    display:flex;align-items:center;gap:18px;
-    padding:18px 28px 15px;
-    border-bottom:1px solid var(--line);
-    flex-shrink:0;
-    background:var(--surface);
-    flex-wrap:wrap;
+    display:flex;align-items:center;gap:18px;padding:18px 28px 15px;
+    border-bottom:1px solid var(--line);flex-shrink:0;background:var(--surface);flex-wrap:wrap;
   }
   .brand{display:flex;align-items:center;gap:12px;flex-shrink:0;}
   .brand .mark{
-    width:42px;height:42px;border-radius:14px;
-    background:var(--accent);
-    display:flex;align-items:center;justify-content:center;
-    color:#fff;font-size:17px;
+    width:42px;height:42px;border-radius:14px;background:var(--accent);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;
     box-shadow:0 8px 18px -8px rgba(46,107,62,.65);
   }
-  .brand h1{
-    font-family:'DM Serif Display',serif;
-    font-size:22px;font-weight:400;letter-spacing:-.3px;line-height:1;
-  }
-  .brand small{
-    display:block;font-size:9.5px;font-weight:600;
-    letter-spacing:2px;color:var(--muted);margin-top:4px;
-  }
+  .brand h1{font-family:'DM Serif Display',serif;font-size:22px;font-weight:400;line-height:1;}
+  .brand small{display:block;font-size:9.5px;font-weight:600;letter-spacing:2px;color:var(--muted);margin-top:4px;}
 
-  /* role switch */
-  .role-switch{
-    display:flex;align-items:center;gap:8px;
-    background:var(--surface-2);
-    border:1px solid var(--line);
-    border-radius:40px;
-    padding:4px 5px 4px 13px;
+  .sec-pill{
+    font-size:11px;font-weight:700;padding:6px 13px;border-radius:30px;
+    background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;gap:6px;
   }
-  .role-switch .lbl{
-    font-size:10px;font-weight:700;letter-spacing:.8px;
-    color:var(--muted);text-transform:uppercase;
-  }
-  .role-switch .btns{display:flex;gap:3px;flex-wrap:wrap;}
-  .role-switch button{
-    font-family:inherit;font-size:11.5px;font-weight:600;
-    border:none;background:transparent;color:var(--ink-soft);
-    padding:6px 12px;border-radius:30px;cursor:pointer;transition:.18s;
-  }
-  .role-switch button.active{
-    background:var(--ink);color:var(--surface);
-  }
-  .role-switch button:not(.active):hover{background:var(--surface-2);opacity:.85;}
-
-  /* header right */
   .header-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
   .search{
-    display:flex;align-items:center;gap:9px;
-    background:var(--surface-2);
-    border:1px solid var(--line);
-    border-radius:30px;padding:8px 15px;
-    width:220px;
+    display:flex;align-items:center;gap:9px;background:var(--surface-2);
+    border:1px solid var(--line);border-radius:30px;padding:8px 15px;width:220px;
   }
-  .search i{color:var(--muted);font-size:13px;}
-  .search input{
-    border:none;background:transparent;outline:none;
-    font-family:inherit;font-size:12.5px;color:var(--ink);width:100%;
-  }
+  .search input{border:none;background:transparent;outline:none;font-family:inherit;font-size:12.5px;color:var(--ink);width:100%;}
   .icon-btn{
-    width:39px;height:39px;border-radius:50%;
-    border:1px solid var(--line);background:var(--surface);
-    display:flex;align-items:center;justify-content:center;
+    width:39px;height:39px;border-radius:50%;border:1px solid var(--line);
+    background:var(--surface);display:flex;align-items:center;justify-content:center;
     color:var(--ink-soft);font-size:14px;cursor:pointer;transition:.15s;
-    position:relative;
   }
   .icon-btn:hover{background:var(--surface-2);color:var(--accent);}
-  .icon-btn .dot{
-    position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--rose);
-  }
   .user-chip{
-    display:flex;align-items:center;gap:9px;
-    background:var(--surface-2);
-    border:1px solid var(--line);
-    padding:4px 13px 4px 5px;border-radius:40px;cursor:pointer;
+    display:flex;align-items:center;gap:9px;background:var(--surface-2);
+    border:1px solid var(--line);padding:4px 13px 4px 5px;border-radius:40px;cursor:pointer;
   }
   .user-chip .av{
-    width:32px;height:32px;border-radius:50%;
-    background:var(--lav-soft);color:var(--lav);
-    display:flex;align-items:center;justify-content:center;
-    font-size:12px;font-weight:700;
+    width:32px;height:32px;border-radius:50%;background:var(--lav-soft);color:var(--lav);
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;
   }
   .user-chip span{font-size:12px;font-weight:600;display:block;line-height:1.1;}
   .user-chip small{font-size:10px;color:var(--muted);font-weight:600;}
 
-  /* ===== TABS STRIP ===== */
   .tabs{
-    display:flex;gap:4px;
-    padding:0 28px;
-    border-bottom:1px solid var(--line);
-    background:var(--surface);
-    flex-shrink:0;
-    overflow-x:auto;
+    display:flex;gap:4px;padding:0 28px;border-bottom:1px solid var(--line);
+    background:var(--surface);flex-shrink:0;overflow-x:auto;
   }
   .tabs::-webkit-scrollbar{display:none;}
   .tab{
-    font-family:inherit;font-size:13px;font-weight:600;
-    color:var(--muted);background:transparent;border:none;
-    padding:14px 13px 13px;cursor:pointer;
-    position:relative;white-space:nowrap;
-    display:flex;align-items:center;gap:7px;
-    transition:.15s;
+    font-family:inherit;font-size:13px;font-weight:600;color:var(--muted);
+    background:transparent;border:none;padding:14px 13px 13px;cursor:pointer;
+    position:relative;white-space:nowrap;display:flex;align-items:center;gap:7px;transition:.15s;
   }
-  .tab i{font-size:12px;}
   .tab:hover{color:var(--ink-soft);}
   .tab.active{color:var(--ink);}
-  .tab.active::after{
-    content:'';position:absolute;left:13px;right:13px;bottom:-1px;
-    height:2.5px;border-radius:3px 3px 0 0;background:var(--accent);
-  }
+  .tab.active::after{content:'';position:absolute;left:13px;right:13px;bottom:-1px;height:2.5px;border-radius:3px 3px 0 0;background:var(--accent);}
 
-  /* ===== BODY & MAIN ===== */
   .body{flex:1;display:flex;overflow:hidden;}
-  .main{
-    flex:1;overflow-y:auto;
-    padding:26px 30px 110px;
-  }
+  .main{flex:1;overflow-y:auto;padding:26px 30px 110px;}
   .main::-webkit-scrollbar{width:8px;}
   .main::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px;}
 
-  /* page head */
   .page-head{margin-bottom:22px;display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;}
-  .page-head .eyebrow{
-    font-size:10.5px;font-weight:700;letter-spacing:1.6px;
-    text-transform:uppercase;color:var(--muted);margin-bottom:5px;
-  }
-  .page-head h2{
-    font-family:'DM Serif Display',serif;
-    font-size:31px;font-weight:400;letter-spacing:-.6px;line-height:1.1;
-  }
+  .page-head .eyebrow{font-size:10.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+  .page-head h2{font-family:'DM Serif Display',serif;font-size:31px;font-weight:400;letter-spacing:-.6px;line-height:1.1;}
   .page-head p{font-size:13px;color:var(--ink-soft);margin-top:5px;max-width:540px;}
   .head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
 
   .btn{
-    font-family:inherit;font-size:12.5px;font-weight:600;
-    padding:10px 17px;border-radius:30px;border:none;cursor:pointer;
-    display:inline-flex;align-items:center;gap:8px;transition:.18s;
+    font-family:inherit;font-size:12.5px;font-weight:600;padding:10px 17px;
+    border-radius:30px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.18s;
   }
   .btn-dark{background:var(--ink);color:var(--surface);}
-  .btn-dark:hover{opacity:.88;}
   .btn-light{background:var(--surface);color:var(--ink);border:1px solid var(--line);}
   .btn-light:hover{background:var(--surface-2);}
   .btn-accent{background:var(--accent);color:#fff;}
-  .btn-accent:hover{filter:brightness(1.06);}
   .btn-rose{background:var(--rose-soft);color:var(--rose);}
   .btn-sm{padding:6px 12px;font-size:11.5px;}
 
   .chip{
     font-size:12px;font-weight:600;padding:7px 14px;border-radius:30px;
-    background:var(--surface-2);border:1px solid var(--line);color:var(--ink-soft);
-    cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;
+    background:var(--surface-2);border:1px solid var(--line);color:var(--ink-soft);cursor:pointer;
   }
   .chip.active,.chip:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);}
 
-  /* ===== VIEWS ===== */
-  .view{display:none;animation:up .28s ease;}
+  .view{display:none;animation:up .25s ease;}
   .view.active{display:block;}
   @keyframes up{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
 
-  /* ===== STATS ===== */
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
-  .stat{
-    background:var(--surface-2);border:1px solid var(--line);
-    border-radius:var(--radius);padding:19px;transition:.2s;
-  }
-  .stat:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+  .stat{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:19px;}
   .stat .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:15px;}
-  .stat .ic{
-    width:38px;height:38px;border-radius:12px;
-    display:flex;align-items:center;justify-content:center;font-size:15px;
-  }
+  .stat .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:15px;}
   .ic.g{background:var(--accent-soft);color:var(--accent);}
   .ic.a{background:var(--amber-soft);color:var(--amber);}
   .ic.b{background:var(--blue-soft);color:var(--blue);}
   .ic.l{background:var(--lav-soft);color:var(--lav);}
-  .ic.r{background:var(--rose-soft);color:var(--rose);}
-  .stat .delta{font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:30px;}
-  .delta.up{background:var(--accent-soft);color:var(--accent);}
-  .delta.dn{background:var(--rose-soft);color:var(--rose);}
-  .stat .num{font-family:'DM Serif Display',serif;font-size:31px;font-weight:400;letter-spacing:-1px;line-height:1;}
+  .stat .delta{font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:30px;background:var(--accent-soft);color:var(--accent);}
+  .stat .num{font-family:'DM Serif Display',serif;font-size:31px;line-height:1;}
   .stat .lbl{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:6px;}
 
-  /* ===== CARDS ===== */
-  .grid-2{display:grid;grid-template-columns:1.65fr 1fr;gap:18px;}
+  .grid-2{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;}
   .grid-equal{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
-  .card{
-    background:var(--surface);border:1px solid var(--line);
-    border-radius:var(--radius);padding:22px 24px;
-    box-shadow:var(--shadow);
-  }
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);}
   .card.pad-0{padding:0;overflow:hidden;}
   .card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;}
-  .card-head h3{font-size:14.5px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:9px;}
-  .card-head h3 i{color:var(--muted);font-size:12.5px;}
+  .card-head h3{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:9px;}
   .card-head a{font-size:11.5px;font-weight:700;color:var(--accent);cursor:pointer;text-decoration:none;}
-  .card-head a:hover{text-decoration:underline;}
 
-  /* ===== TABLE ===== */
   .table-wrap{overflow-x:auto;}
   table{width:100%;border-collapse:collapse;font-size:12.5px;}
-  thead th{
-    text-align:left;font-size:9.5px;letter-spacing:1px;
-    text-transform:uppercase;color:var(--muted);
-    font-weight:700;padding:10px 6px 12px;border-bottom:1px solid var(--line);
-  }
-  tbody td{padding:13px 6px;border-bottom:1px solid var(--line);font-weight:600;color:var(--ink);}
+  thead th{text-align:left;font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:700;padding:10px 6px 12px;border-bottom:1px solid var(--line);}
+  tbody td{padding:13px 6px;border-bottom:1px solid var(--line);font-weight:600;}
   tbody tr:last-child td{border-bottom:none;}
   tbody tr:hover{background:var(--surface-2);}
   td .sub{display:block;font-size:10.5px;color:var(--muted);font-weight:500;margin-top:2px;}
   td a{color:var(--accent);font-weight:700;cursor:pointer;}
 
-  .pill{
-    font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:30px;
-    display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
-  }
+  .pill{font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:30px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
   .pill::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;}
   .p-green{background:var(--accent-soft);color:var(--accent);}
   .p-amber{background:var(--amber-soft);color:var(--amber);}
@@ -311,185 +189,85 @@
   .p-lav{background:var(--lav-soft);color:var(--lav);}
   .p-gray{background:var(--surface-2);color:var(--muted);}
 
-  /* ===== PEOPLE ===== */
-  .person{
-    display:flex;align-items:center;gap:12px;
-    padding:10px;border-radius:var(--radius-sm);
-    transition:.15s;border:1px solid transparent;
-  }
+  .person{display:flex;align-items:center;gap:12px;padding:10px;border-radius:var(--radius-sm);border:1px solid transparent;}
   .person:hover{background:var(--surface-2);border-color:var(--line);}
-  .person .av{
-    width:40px;height:40px;border-radius:13px;flex-shrink:0;
-    display:flex;align-items:center;justify-content:center;
-    font-size:12px;font-weight:700;
-  }
+  .person .av{width:38px;height:38px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
   .person .info{flex:1;min-width:0;}
-  .person .info strong{display:block;font-size:12.5px;font-weight:700;}
+  .person .info strong{display:block;font-size:12.5px;}
   .person .info small{font-size:11px;color:var(--muted);}
-  .person .meta{font-size:12px;font-weight:700;color:var(--ink-soft);}
 
-  /* ===== MAP ===== */
-  .map{
-    border-radius:18px;height:185px;margin-top:14px;
-    background:
-      linear-gradient(var(--line) 1px, transparent 1px) 0 0/36px 36px,
-      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/36px 36px,
-      linear-gradient(135deg, var(--accent-soft), var(--amber-soft));
-    border:1px solid var(--line);
-    display:flex;align-items:center;justify-content:center;
-    font-size:12px;font-weight:600;color:var(--ink-soft);gap:8px;
-    position:relative;overflow:hidden;
-  }
-  .map-pin{
-    position:absolute;background:var(--surface);border:1.5px solid var(--accent);
-    padding:4px 10px;border-radius:20px;font-size:10.5px;font-weight:700;
-    box-shadow:var(--shadow);cursor:pointer;
-  }
+  /* LEAFLET REAL LIVE MAP */
+  .live-map{width:100%;height:320px;border-radius:18px;border:1px solid var(--line);z-index:1;}
 
-  /* ===== ETA HERO (driver) ===== */
-  .hero{
-    background:var(--accent);color:#fff;
-    border-radius:26px;padding:24px 28px;
-    display:flex;justify-content:space-between;align-items:center;
-    margin-bottom:18px;position:relative;overflow:hidden;
-    box-shadow:0 24px 50px -28px rgba(46,107,62,.7);
-  }
-  .hero::after{
-    content:'0d1';font-family:'Font Awesome 6 Free';font-weight:900;
-    position:absolute;right:-18px;bottom:-40px;font-size:180px;
-    color:rgba(255,255,255,.07);
-  }
-  .hero small{font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;opacity:.75;}
-  .hero h2{font-family:'DM Serif Display',serif;font-size:40px;font-weight:400;letter-spacing:-1.5px;margin:6px 0 2px;line-height:1;}
-  .hero span{font-size:13px;opacity:.88;font-weight:500;}
-
-  /* ===== WAREHOUSES & BAYS ===== */
   .wh-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
-  .wh{
-    background:var(--surface);border:1px solid var(--line);
-    border-radius:var(--radius);padding:20px;
-    box-shadow:var(--shadow);transition:.2s;
-  }
-  .wh:hover{transform:translateY(-2px);}
+  .wh{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);}
   .wh-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
   .wh-top h4{font-family:'DM Serif Display',serif;font-size:19px;font-weight:400;}
-  .wh-top small{font-size:10.5px;color:var(--muted);font-weight:600;display:block;margin-top:2px;}
-  .wh-line{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding:4px 0;font-weight:500;}
-  .wh-line strong{color:var(--ink);font-weight:700;font-size:12.5px;}
+  .wh-line{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding:4px 0;}
+  .wh-line strong{color:var(--ink);font-weight:700;}
   .bar{height:7px;border-radius:10px;background:var(--surface-2);margin-top:12px;overflow:hidden;}
   .bar > div{height:100%;border-radius:10px;}
 
   .bays-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:12px;}
-  .bay{
-    padding:12px;border-radius:14px;border:1px solid var(--line);
-    background:var(--surface-2);text-align:center;cursor:pointer;transition:.15s;
-  }
+  .bay{padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);text-align:center;cursor:pointer;}
   .bay.busy{border-color:var(--amber);background:var(--amber-soft);}
   .bay.free{border-color:var(--accent);background:var(--accent-soft);}
 
-  /* ===== INBUILT CHAT ===== */
-  .chat-box{display:grid;grid-template-columns:260px 1fr;gap:16px;height:600px;}
-  .chat-list{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:14px;overflow-y:auto;}
-  .chat-ch{
+  /* ===== INDIVIDUAL 1-ON-1 & GROUP CHAT ===== */
+  .chat-box{display:grid;grid-template-columns:290px 1fr;gap:16px;height:620px;}
+  .chat-list{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);padding:14px;overflow-y:auto;display:flex;flex-direction:column;}
+  .chat-item{
     padding:10px 12px;border-radius:12px;font-size:12.5px;font-weight:600;
     color:var(--ink-soft);cursor:pointer;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;
   }
-  .chat-ch.active,.chat-ch:hover{background:var(--accent-soft);color:var(--accent);}
+  .chat-item.active,.chat-item:hover{background:var(--accent-soft);color:var(--accent);}
   .chat-area{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden;}
-  .chat-banner{background:var(--amber-soft);color:var(--amber);padding:9px 16px;font-size:11.5px;font-weight:600;border-bottom:1px solid var(--line);}
+  .chat-top{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface);display:flex;justify-content:space-between;align-items:center;}
   .chat-msgs{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;}
   .bubble{max-width:76%;padding:11px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;}
   .bubble.me{align-self:flex-end;background:var(--accent-soft);border-color:var(--accent);}
-  .bubble.urgent{border-left:4px solid var(--rose);}
   .bubble small{display:block;font-size:10.5px;color:var(--muted);margin-bottom:3px;}
-  .chat-chips{padding:8px 14px;border-top:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;background:var(--surface);}
   .chat-bar{padding:11px 14px;border-top:1px solid var(--line);display:flex;gap:8px;background:var(--surface);}
   .chat-bar input{flex:1;border:1px solid var(--line);background:var(--surface-2);border-radius:24px;padding:10px 15px;font-family:inherit;font-size:12.5px;color:var(--ink);outline:none;}
 
-  /* ===== SETTINGS & INPUTS ===== */
-  .set-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);}
-  .set-row:last-child{border-bottom:none;}
-  .set-row strong{display:block;font-size:13px;font-weight:700;margin-bottom:2px;}
-  .set-row span{font-size:11.5px;color:var(--muted);}
-  .tog{width:46px;height:26px;border-radius:30px;background:var(--line);position:relative;cursor:pointer;transition:.2s;flex-shrink:0;}
-  .tog::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.15);}
-  .tog.on{background:var(--accent);}
-  .tog.on::after{left:23px;}
-
   .field{margin-bottom:13px;}
   .field label{display:block;font-size:11.5px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;}
-  .field input,.field select,.field textarea{
-    width:100%;font-family:inherit;font-size:13px;font-weight:500;
-    color:var(--ink);background:var(--surface-2);
-    border:1px solid var(--line);border-radius:12px;
-    padding:11px 13px;outline:none;transition:.15s;
+  .field input,.field select{
+    width:100%;font-family:inherit;font-size:13px;color:var(--ink);background:var(--surface-2);
+    border:1px solid var(--line);border-radius:12px;padding:11px 13px;outline:none;
   }
   .field input:focus,.field select:focus{border-color:var(--accent);background:var(--surface);}
   .form-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
 
-  /* ===== SUPPORT ===== */
-  .sup-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px;}
-  .sup{
-    background:var(--surface);border:1px solid var(--line);
-    border-radius:var(--radius);padding:26px 20px;text-align:center;
-    cursor:pointer;transition:.2s;box-shadow:var(--shadow);
-  }
-  .sup:hover{transform:translateY(-3px);border-color:var(--accent);}
-  .sup .ic{width:50px;height:50px;border-radius:16px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--accent-soft);color:var(--accent);}
-
-  /* ===== LOG ===== */
-  .log{display:flex;gap:13px;padding:12px 0;border-bottom:1px solid var(--line);}
-  .log:last-child{border-bottom:none;}
-  .log .dot{width:34px;height:34px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;}
-  .log p{font-size:12.5px;font-weight:600;}
-  .log small{font-size:11px;color:var(--muted);}
-
-  /* ===== FLOATING BOTTOM DOCK ===== */
   .dock{
     position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
-    background:var(--ink);
-    border-radius:40px;padding:7px;
-    display:flex;gap:2px;align-items:center;
+    background:var(--ink);border-radius:40px;padding:7px;display:flex;gap:2px;align-items:center;
     box-shadow:0 18px 40px -14px rgba(28,27,24,.55);z-index:20;
   }
   .dock button{
-    font-family:inherit;font-size:11.5px;font-weight:600;
-    color:var(--muted);background:transparent;border:none;
-    padding:9px 14px;border-radius:30px;cursor:pointer;
-    display:flex;align-items:center;gap:7px;transition:.18s;white-space:nowrap;
+    font-family:inherit;font-size:11.5px;font-weight:600;color:var(--muted);
+    background:transparent;border:none;padding:9px 14px;border-radius:30px;cursor:pointer;
+    display:flex;align-items:center;gap:7px;white-space:nowrap;
   }
-  .dock button:hover{color:var(--surface);}
   .dock button.active{background:var(--surface);color:var(--ink);}
-  .dock .sep{width:1px;height:22px;background:rgba(255,255,255,.15);margin:0 4px;}
-  .dock .dock-av{
-    width:35px;height:35px;border-radius:50%;
-    background:var(--accent-soft);color:var(--accent);
-    display:flex;align-items:center;justify-content:center;
-    font-size:11px;font-weight:800;margin-left:2px;
-  }
 
-  /* ===== MODALS & TOAST ===== */
   .modal-bg{
     position:fixed;inset:0;background:rgba(28,27,24,.55);backdrop-filter:blur(5px);
     z-index:300;display:none;align-items:center;justify-content:center;padding:20px;
   }
   .modal-bg.open{display:flex;}
-  .modal{
-    width:100%;max-width:520px;background:var(--surface);border:1px solid var(--line);
-    border-radius:26px;padding:26px;box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto;
-  }
+  .modal{width:100%;max-width:520px;background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:26px;box-shadow:var(--shadow-lg);max-height:90vh;overflow-y:auto;}
   .swatch{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid var(--line);display:inline-block;}
   .toast{
-    position:fixed;top:22px;right:22px;z-index:600;
-    background:var(--ink);color:var(--surface);
-    padding:12px 18px;border-radius:30px;font-size:12.5px;font-weight:600;
-    box-shadow:var(--shadow-lg);display:none;align-items:center;gap:9px;
+    position:fixed;top:22px;right:22px;z-index:600;background:var(--ink);color:var(--surface);
+    padding:12px 18px;border-radius:30px;font-size:12.5px;font-weight:600;box-shadow:var(--shadow-lg);
+    display:none;align-items:center;gap:9px;
   }
-  .toast.show{display:flex;animation:up .2s ease;}
+  .toast.show{display:flex;}
 
   @media(max-width:1180px){
     .stats{grid-template-columns:repeat(2,1fr);}
-    .grid-2,.grid-equal,.wh-grid,.sup-grid,.chat-box,.form-2{grid-template-columns:1fr;}
+    .grid-2,.grid-equal,.wh-grid,.chat-box,.form-2{grid-template-columns:1fr;}
     .bays-grid{grid-template-columns:repeat(3,1fr);}
     .search,.dock{display:none;}
   }
@@ -499,16 +277,16 @@
 
 <div class="toast" id="toast"><i class="fas fa-circle-check" style="color:var(--accent)"></i><span id="toastMsg">Done</span></div>
 
-<!-- ================= LOGIN SCREEN (STARTS FIRST) ================= -->
+<!-- ================= SECURE LOGIN SCREEN (NO PASSWORDS DISPLAYED) ================= -->
 <div class="login-screen" id="loginScreen">
   <div class="login-card">
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
       <div class="mark" style="width:44px;height:44px;border-radius:14px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;">
         <i class="fas fa-cube"></i>
       </div>
       <div>
         <h1 style="font-family:'DM Serif Display',serif;font-size:26px;font-weight:400;line-height:1;">Haulio LSCM</h1>
-        <small style="font-size:10px;font-weight:700;letter-spacing:1.8px;color:var(--muted);">LOGISTICS & SUPPLY CHAIN OS</small>
+        <small style="font-size:10px;font-weight:700;letter-spacing:1.8px;color:var(--muted);">ZERO-TRUST ENTERPRISE OS</small>
       </div>
     </div>
 
@@ -516,28 +294,26 @@
 
     <div class="field">
       <label>User ID or Email</label>
-      <input type="text" id="loginId" placeholder="e.g., ADM-001 or alex@haulio.co" value="ADM-001">
+      <input type="text" id="loginId" autocomplete="username" placeholder="Enter your User ID or Email">
     </div>
     <div class="field">
       <label>Password</label>
-      <input type="password" id="loginPass" placeholder="••••••••" value="Admin@2026" onkeydown="if(event.key==='Enter') handleLogin()">
+      <input type="password" id="loginPass" autocomplete="current-password" placeholder="Enter your password" onkeydown="if(event.key==='Enter') handleLogin()">
     </div>
 
-    <button class="btn btn-accent" style="width:100%;justify-content:center;padding:12px;" onclick="handleLogin()">
-      <i class="fas fa-lock-open"></i> Sign In to Workspace
+    <button class="btn btn-accent" id="loginBtn" style="width:100%;justify-content:center;padding:12px;" onclick="handleLogin()">
+      <i class="fas fa-shield-halved"></i> Authenticate & Sign In
     </button>
 
-    <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line);">
-      <small style="font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;">Quick Fill Demo Accounts (Name · ID · Pass):</small>
-      <div class="demo-grid" id="demoAccountPills"></div>
+    <div style="margin-top:18px;text-align:center;font-size:11px;color:var(--muted);">
+      <i class="fas fa-lock"></i> Protected by Bcrypt+Salt · Strict RLS · Server Rate Limiting
     </div>
   </div>
 </div>
 
-<!-- ================= MAIN SHELL ================= -->
+<!-- ================= MAIN APP SHELL ================= -->
 <div class="shell">
 
-  <!-- HEADER -->
   <header class="header">
     <div class="brand">
       <div class="mark"><i class="fas fa-cube"></i></div>
@@ -547,43 +323,37 @@
       </div>
     </div>
 
-    <div class="role-switch">
-      <span class="lbl">View as</span>
-      <div class="btns" id="roleBtns">
-        <button data-role="admin" class="active">Admin</button>
-        <button data-role="manager">Manager</button>
-        <button data-role="warehouse">Warehouse</button>
-        <button data-role="driver">Driver</button>
-        <button data-role="supplier">Supplier</button>
-      </div>
+    <div class="sec-pill">
+      <i class="fas fa-shield-halved"></i>
+      <span id="roleBadge">AUTHENTICATED</span>
     </div>
 
     <div class="header-right">
       <div class="search">
         <i class="fas fa-magnifying-glass"></i>
-        <input type="text" placeholder="Search shipment, SKU, user..." onkeyup="globalSearch(this.value)">
+        <input type="text" placeholder="Search shipment, SKU..." onkeyup="globalSearch(this.value)">
       </div>
-      <button class="icon-btn" onclick="openModal('colorModal')" title="Custom Color & Theme Studio">
+      <button class="icon-btn" onclick="shareMyGps()" title="Broadcast My Live GPS Location">
+        <i class="fas fa-location-crosshairs"></i>
+      </button>
+      <button class="icon-btn" onclick="openModal('colorModal')" title="Custom Theme & Colors">
         <i class="fas fa-palette"></i>
       </button>
-      <button class="icon-btn" onclick="go('chat')" title="Inbuilt Team & Dispatch Chat">
+      <button class="icon-btn" onclick="go('chat')" title="Direct & Group Chat">
         <i class="fas fa-comments"></i>
-        <span class="dot"></span>
       </button>
-      <div class="user-chip" onclick="logoutToLogin()" title="Sign Out / Switch Account">
-        <div class="av" id="headerAvatar">AM</div>
+      <div class="user-chip" onclick="handleLogout()" title="Sign Out">
+        <div class="av" id="headerAvatar">--</div>
         <div>
-          <span id="headerName">Alex Morgan</span>
-          <small id="headerCode">ADM-001 · Sign out</small>
+          <span id="headerName">Loading...</span>
+          <small id="headerCode">Sign out</small>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- TABS -->
   <nav class="tabs" id="tabs"></nav>
 
-  <!-- BODY -->
   <div class="body">
     <main class="main">
 
@@ -591,13 +361,13 @@
       <section class="view active" id="v-dashboard">
         <div class="page-head">
           <div>
-            <div class="eyebrow" id="dashEyebrow">Overview</div>
-            <h2 id="dashHeadline">Good morning, Alex.</h2>
-            <p id="dashSub">A clear view of your fleet, shipments, inventory and operations today.</p>
+            <div class="eyebrow">Live Operations</div>
+            <h2 id="dashHeadline">Good evening.</h2>
+            <p>Real-time Supabase-backed fleet, shipments, inventory & GPS telemetry.</p>
           </div>
           <div class="head-actions">
+            <button class="btn btn-light" onclick="refreshAll()"><i class="fas fa-rotate"></i> Sync DB</button>
             <button class="btn btn-light" onclick="openModal('colorModal')"><i class="fas fa-palette"></i> Custom Colors</button>
-            <button class="btn btn-light" onclick="exportCsv()"><i class="fas fa-arrow-down"></i> Export CSV</button>
             <button class="btn btn-dark" onclick="openModal('newShipModal')"><i class="fas fa-plus"></i> New shipment</button>
           </div>
         </div>
@@ -607,512 +377,250 @@
         <div class="grid-2">
           <div class="card">
             <div class="card-head">
-              <h3 id="dLeftHead"><i class="fas fa-box"></i> Live shipments</h3>
+              <h3><i class="fas fa-box"></i> Live Shipments</h3>
               <a onclick="go('shipments')">View all →</a>
             </div>
-            <div id="dLeft"></div>
+            <div id="dLeft" class="table-wrap"></div>
           </div>
           <div class="card">
             <div class="card-head">
-              <h3 id="dRightHead"><i class="fas fa-user-group"></i> Driver availability</h3>
-              <a onclick="go('drivers')">Manage →</a>
+              <h3><i class="fas fa-location-dot"></i> Live Fleet GPS Map</h3>
+              <a onclick="shareMyGps()">Update My GPS</a>
             </div>
-            <div id="dRight"></div>
-          </div>
-        </div>
-
-        <!-- Executive LSCM & ESG KPIs -->
-        <div class="grid-equal" style="margin-top:18px;">
-          <div class="card">
-            <div class="card-head">
-              <h3><i class="fas fa-chart-line"></i> Supply Chain Cost & SLA Metrics</h3>
-              <span class="pill p-green">OTD 96.4%</span>
-            </div>
-            <div class="wh-line"><span>Order Fulfillment Rate</span><strong>98.2%</strong></div>
-            <div class="wh-line"><span>Inventory Turnover Ratio</span><strong>6.4x / year</strong></div>
-            <div class="wh-line"><span>COD Reconciliation Settled</span><strong>₹4,82,500 (99.8%)</strong></div>
-            <div class="bar"><div style="width:94%;background:var(--accent);"></div></div>
-          </div>
-          <div class="card">
-            <div class="card-head">
-              <h3><i class="fas fa-leaf"></i> Green Fleet & Carbon Footprint (ESG)</h3>
-              <span class="pill p-blue">EV Fleet 28%</span>
-            </div>
-            <div class="wh-line"><span>CO₂ Emissions Saved (Load Consolidation)</span><strong>1,420 kg</strong></div>
-            <div class="wh-line"><span>EV / CNG Last-Mile Vehicles Active</span><strong>24 / 86</strong></div>
-            <div class="wh-line"><span>Average Truck Capacity Utilization</span><strong>89.5%</strong></div>
-            <div class="bar"><div style="width:82%;background:var(--blue);"></div></div>
+            <div id="dashMap" class="live-map"></div>
           </div>
         </div>
       </section>
 
-      <!-- 2. USERS & PASSWORDS (ADMIN CAN EDIT ALL; ALL USERS LISTED) -->
-      <section class="view" id="v-users">
-        <div class="page-head">
-          <div>
-            <div class="eyebrow">Administration · RLS & RBAC</div>
-            <h2>User management</h2>
-            <p>Essential fields: <strong>Name, Email, ID, Password</strong>. Admin can create or edit any user's credentials.</p>
-          </div>
-          <div class="head-actions">
-            <button class="btn btn-light" onclick="exportUsersCsv()"><i class="fas fa-file-export"></i> Export</button>
-            <button class="btn btn-dark" onclick="openUserModal(-1)"><i class="fas fa-user-plus"></i> Add user</button>
-          </div>
-        </div>
-
-        <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;" id="userFilterChips">
-          <span class="chip active" onclick="renderUsers('All', this)">All Users</span>
-          <span class="chip" onclick="renderUsers('admin', this)">Admins</span>
-          <span class="chip" onclick="renderUsers('manager', this)">Managers</span>
-          <span class="chip" onclick="renderUsers('warehouse', this)">Warehouse</span>
-          <span class="chip" onclick="renderUsers('driver', this)">Drivers</span>
-          <span class="chip" onclick="renderUsers('supplier', this)">Suppliers</span>
-        </div>
-
-        <div class="card pad-0" style="padding:6px 24px 12px;">
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name & Email</th>
-                  <th>User ID</th>
-                  <th>Password</th>
-                  <th>Role</th>
-                  <th>Hub / Route</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="usersTbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3. SHIPMENTS & E-WAY BILLS -->
+      <!-- 2. SHIPMENTS -->
       <section class="view" id="v-shipments">
         <div class="page-head">
           <div>
-            <div class="eyebrow">Operations · TMS</div>
+            <div class="eyebrow">Transportation Management (TMS)</div>
             <h2>Shipments & E-Way Bills</h2>
-            <p>Track shipments in real time, generate GST E-Way bills, share customer links & log OS&D claims.</p>
+            <p>Live database shipments, GST E-Way Bills & Digital E-Signature POD.</p>
           </div>
           <div class="head-actions">
-            <button class="btn btn-light" onclick="showToast('✨ AI Load Optimizer: Grouped 2 Gujarat shipments, saving ₹3,800!')"><i class="fas fa-wand-magic-sparkles"></i> Smart Optimize</button>
             <button class="btn btn-dark" onclick="openModal('newShipModal')"><i class="fas fa-plus"></i> New shipment</button>
           </div>
         </div>
-
-        <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;" id="shipFilterChips">
-          <span class="chip active" onclick="renderShipments('All', this)">All</span>
-          <span class="chip" onclick="renderShipments('In transit', this)">In transit</span>
-          <span class="chip" onclick="renderShipments('Delivered', this)">Delivered</span>
-          <span class="chip" onclick="renderShipments('Pending', this)">Pending</span>
-          <span class="chip" onclick="renderShipments('Delayed', this)">Delayed</span>
-        </div>
-
         <div class="card pad-0" style="padding:6px 24px 12px;">
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Shipment & E-Way</th>
-                  <th>Origin → Destination</th>
-                  <th>Driver & Vehicle</th>
-                  <th>Cargo / Temp</th>
-                  <th>Status</th>
-                  <th>ETA</th>
-                  <th>Tools</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Shipment & E-Way</th><th>Origin → Destination</th><th>Driver & Vehicle</th><th>Cargo / Temp</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody id="shipmentsTbody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- 4. DRIVERS & FLEET -->
+      <!-- 3. DRIVERS & LIVE GPS -->
       <section class="view" id="v-drivers">
         <div class="page-head">
           <div>
-            <div class="eyebrow">People & Fleet</div>
-            <h2>Drivers & Proof of Delivery</h2>
-            <p>Roster, live GPS pins, hands-free driver controls & digital e-signature POD.</p>
+            <div class="eyebrow">Fleet & Geolocation</div>
+            <h2>Drivers & Live GPS Tracking</h2>
+            <p>Click any driver to start a private 1-on-1 chat or track their live coordinates.</p>
           </div>
           <div class="head-actions">
-            <button class="btn btn-rose" onclick="triggerSOS()"><i class="fas fa-triangle-exclamation"></i> Report Delay / SOS</button>
-            <button class="btn btn-accent" onclick="openPodModal('#HL-3420')"><i class="fas fa-signature"></i> Capture POD Signature</button>
+            <button class="btn btn-accent" onclick="shareMyGps()"><i class="fas fa-location-crosshairs"></i> Share Live GPS</button>
           </div>
         </div>
-
         <div class="grid-2">
           <div class="card">
-            <div class="card-head"><h3><i class="fas fa-id-card"></i> Driver roster</h3><a>Live Telemetry</a></div>
+            <div class="card-head"><h3><i class="fas fa-id-card"></i> Active Drivers</h3></div>
             <div id="driversList"></div>
           </div>
           <div class="card">
-            <div class="card-head"><h3><i class="fas fa-satellite-dish"></i> Fleet live map</h3><a>5s GPS Sync</a></div>
-            <div class="map">
-              <div class="map-pin" style="left:24%;top:35%;" onclick="showToast('John Driver (DRV-301) · 62 km/h · Cold-Chain 4.2°C')">
-                <i class="fas fa-truck" style="color:var(--accent)"></i> DRV-301
-              </div>
-              <div class="map-pin" style="left:65%;top:58%;" onclick="showToast('Mike Chen (DRV-303) · 58 km/h · On Schedule')">
-                <i class="fas fa-truck" style="color:var(--blue)"></i> DRV-303
-              </div>
-              <span><i class="fas fa-location-dot"></i> Live route & geofence active</span>
-            </div>
-            <div style="margin-top:16px;">
-              <div class="wh-line"><span>Avg. rating</span><strong>4.85 ★</strong></div>
-              <div class="wh-line"><span>Deliveries today</span><strong>142</strong></div>
-              <div class="wh-line"><span>On-time rate</span><strong>96.4%</strong></div>
-            </div>
+            <div class="card-head"><h3><i class="fas fa-map"></i> Real-Time Coordinates</h3></div>
+            <div id="fleetMap" class="live-map"></div>
           </div>
         </div>
       </section>
 
-      <!-- 5. WAREHOUSES, ABC/FEFO INVENTORY & DOCK BAYS -->
+      <!-- 4. WAREHOUSES & WMS -->
       <section class="view" id="v-warehouses">
         <div class="page-head">
           <div>
-            <div class="eyebrow">Facilities & WMS</div>
-            <h2>Warehouses, Inventory & Dock Bays</h2>
-            <p>Capacity, ABC/FEFO stock tracking, QR scanner & live loading bay scheduler.</p>
-          </div>
-          <div class="head-actions">
-            <button class="btn btn-light" onclick="openModal('qrModal')"><i class="fas fa-qrcode"></i> QR / Barcode Scan</button>
-            <button class="btn btn-dark" onclick="autoReorderLowStock()"><i class="fas fa-bolt"></i> Auto-Reorder Low Stock</button>
+            <div class="eyebrow">Warehouse Management (WMS)</div>
+            <h2>Warehouses, Dock Bays & Inventory</h2>
+            <p>Live Supabase stock levels, ABC/FEFO tracking & clickable dock bay status.</p>
           </div>
         </div>
-
-        <div class="wh-grid">
-          <div class="wh">
-            <div class="wh-top"><div><h4>Warehouse A</h4><small>Vadodara, GJ · 390019</small></div><span class="pill p-green">Optimal</span></div>
-            <div class="wh-line"><span>Capacity used</span><strong>72%</strong></div>
-            <div class="wh-line"><span>Items stored</span><strong>14,280</strong></div>
-            <div class="wh-line"><span>Inbound today</span><strong>8 trucks</strong></div>
-            <div class="bar"><div style="width:72%;background:var(--accent);"></div></div>
-          </div>
-          <div class="wh">
-            <div class="wh-top"><div><h4>Warehouse B</h4><small>Ahmedabad, GJ · 382110</small></div><span class="pill p-amber">Near full</span></div>
-            <div class="wh-line"><span>Capacity used</span><strong>91%</strong></div>
-            <div class="wh-line"><span>Items stored</span><strong>22,150</strong></div>
-            <div class="wh-line"><span>Inbound today</span><strong>12 trucks</strong></div>
-            <div class="bar"><div style="width:91%;background:var(--amber);"></div></div>
-          </div>
-          <div class="wh">
-            <div class="wh-top"><div><h4>Warehouse C</h4><small>Mumbai, MH · 421302</small></div><span class="pill p-green">Optimal</span></div>
-            <div class="wh-line"><span>Capacity used</span><strong>58%</strong></div>
-            <div class="wh-line"><span>Items stored</span><strong>9,340</strong></div>
-            <div class="wh-line"><span>Inbound today</span><strong>5 trucks</strong></div>
-            <div class="bar"><div style="width:58%;background:var(--blue);"></div></div>
-          </div>
-        </div>
-
-        <!-- Dock Door Scheduler -->
+        <div class="wh-grid" id="whGrid"></div>
         <div class="card" style="margin-top:18px;">
-          <div class="card-head">
-            <h3><i class="fas fa-door-open"></i> Dock Door & Yard Bay Scheduler (Click Bay to Toggle)</h3>
-            <span class="pill p-blue">Interactive Bays</span>
-          </div>
+          <div class="card-head"><h3><i class="fas fa-door-open"></i> Live Dock Bays (Click to Toggle)</h3></div>
           <div class="bays-grid" id="baysGrid"></div>
         </div>
-
-        <!-- Smart Inventory Table -->
         <div class="card pad-0" style="margin-top:18px;padding:6px 24px 12px;">
-          <div class="card-head" style="padding-top:16px;">
-            <h3><i class="fas fa-boxes-stacked"></i> Smart Inventory (ABC Classification & FEFO Expiry)</h3>
-          </div>
+          <div class="card-head" style="padding-top:16px;"><h3><i class="fas fa-boxes-stacked"></i> Inventory Ledger (ABC / FEFO)</h3></div>
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>SKU & Item</th>
-                  <th>ABC Class</th>
-                  <th>Warehouse</th>
-                  <th>Stock / Min</th>
-                  <th>Expiry (FEFO)</th>
-                  <th>Reorder</th>
-                </tr>
-              </thead>
+              <thead><tr><th>SKU & Item</th><th>ABC</th><th>Warehouse</th><th>Qty / Min</th><th>Expiry</th><th>Action</th></tr></thead>
               <tbody id="inventoryTbody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- 6. PROCUREMENT & SUPPLIERS -->
+      <!-- 5. PROCUREMENT -->
       <section class="view" id="v-procurement">
         <div class="page-head">
           <div>
-            <div class="eyebrow">Sourcing & Vendor Portal</div>
-            <h2>Procurement, RFQ & Gate Pass</h2>
-            <p>Compare supplier bids, issue Purchase Orders & generate digital Gate Pass QRs.</p>
-          </div>
-          <div class="head-actions">
-            <button class="btn btn-dark" onclick="showToast('📨 RFQ sent to all verified vendors!')"><i class="fas fa-paper-plane"></i> Broadcast RFQ</button>
+            <div class="eyebrow">Sourcing & Vendors</div>
+            <h2>Suppliers & RFQ Desk</h2>
           </div>
         </div>
         <div class="card pad-0" style="padding:6px 24px 12px;">
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Supplier</th><th>GSTIN</th><th>Lead Time</th><th>On-Time</th><th>Rating</th><th>RFQ Quote</th><th>Action</th></tr></thead>
-              <tbody>
-                <tr><td><strong>Bharat Freight & Cold-Chain</strong><span class="sub">Mumbai, MH</span></td><td>27AABCB4412K1Z2</td><td>2 Days</td><td>98%</td><td>4.9 ★</td><td>₹1,790 / unit</td><td><button class="btn btn-sm btn-accent" onclick="showToast('🏆 PO Awarded to Bharat Freight!')">Award PO</button></td></tr>
-                <tr><td><strong>Gujarat PolyPack Industries</strong><span class="sub">Vadodara, GJ</span></td><td>24AAACG8821M1Z8</td><td>1 Day</td><td>96%</td><td>4.7 ★</td><td>₹1,820 / unit</td><td><button class="btn btn-sm btn-light" onclick="showToast('🎫 Gate Pass QR generated!')">Gate Pass QR</button></td></tr>
-                <tr><td><strong>Deccan Pharma Logistics</strong><span class="sub">Bengaluru, KA</span></td><td>29AABCD1190P1Z4</td><td>4 Days</td><td>92%</td><td>4.5 ★</td><td>₹1,740 / unit</td><td><button class="btn btn-sm btn-light" onclick="showToast('🎫 Gate Pass QR generated!')">Gate Pass QR</button></td></tr>
-              </tbody>
+              <thead><tr><th>Supplier</th><th>GSTIN</th><th>Lead Time</th><th>On-Time</th><th>Rating</th><th>RFQ Quote</th></tr></thead>
+              <tbody id="suppliersTbody"></tbody>
             </table>
           </div>
         </div>
       </section>
 
-      <!-- 7. MY ROUTES (DRIVER) -->
-      <section class="view" id="v-routes">
-        <div class="page-head">
-          <div>
-            <div class="eyebrow">Driver · Today</div>
-            <h2>My routes</h2>
-            <p>Your live route, hands-free quick actions and remaining stops for today.</p>
-          </div>
-          <div class="head-actions">
-            <button class="btn btn-light" onclick="showToast('🎙️ Trip Started · GPS Active')"><i class="fas fa-play"></i> Start Trip</button>
-            <button class="btn btn-accent" onclick="openPodModal('#HL-3420')"><i class="fas fa-signature"></i> Complete Stop (POD)</button>
-          </div>
-        </div>
-        <div class="hero">
-          <div>
-            <small>Next delivery</small>
-            <h2>11:15 AM</h2>
-            <span>SG Highway, Ahmedabad · Stop 2 of 3 (OTP: 4829)</span>
-          </div>
-          <i class="fas fa-truck-fast" style="font-size:46px;color:rgba(255,255,255,.35);"></i>
-        </div>
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head"><h3><i class="fas fa-list-check"></i> Today's stops</h3><a onclick="showToast('Route optimized!')">Optimize</a></div>
-            <div class="person"><div class="av" style="background:var(--accent-soft);color:var(--accent);"><i class="fas fa-check"></i></div><div class="info"><strong>Stop 1 · Warehouse A (Vadodara)</strong><small>Pickup · completed 09:30 AM</small></div><span class="pill p-green">Done</span></div>
-            <div class="person"><div class="av" style="background:var(--blue-soft);color:var(--blue);"><i class="fas fa-location-dot"></i></div><div class="info"><strong>Stop 2 · SG Highway Hub</strong><small>Delivery · ETA 11:15 AM</small></div><span class="pill p-blue">Next</span></div>
-            <div class="person"><div class="av" style="background:var(--lav-soft);color:var(--lav);"><i class="fas fa-location-dot"></i></div><div class="info"><strong>Stop 3 · Sanand Industrial Park</strong><small>Delivery · ETA 01:40 PM</small></div><span class="pill p-amber">Upcoming</span></div>
-          </div>
-          <div class="card">
-            <div class="card-head"><h3><i class="fas fa-route"></i> Route telemetry</h3><a onclick="showToast('⛽ ₹850 Fuel/Toll expense logged!')">+ Log Expense</a></div>
-            <div class="map"><i class="fas fa-route"></i> 3 stops · 18.4 km remaining</div>
-            <div style="margin-top:16px;">
-              <div class="wh-line"><span>Distance covered</span><strong>94.6 km</strong></div>
-              <div class="wh-line"><span>Cargo Temperature</span><strong>4.2°C (Optimal)</strong></div>
-              <div class="wh-line"><span>Fuel level</span><strong>68%</strong></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 8. SCHEDULE (DRIVER) -->
-      <section class="view" id="v-schedule">
-        <div class="page-head">
-          <div>
-            <div class="eyebrow">Driver · This week</div>
-            <h2>Delivery schedule</h2>
-            <p>Your weekly shifts, routes and assigned stops.</p>
-          </div>
-          <div class="head-actions">
-            <button class="btn btn-light" onclick="exportCsv()"><i class="fas fa-download"></i> Download CSV</button>
-          </div>
-        </div>
-        <div class="card pad-0" style="padding:6px 24px 12px;">
-          <table>
-            <thead><tr><th>Day</th><th>Shift</th><th>Route</th><th>Stops</th><th>Status</th></tr></thead>
-            <tbody>
-              <tr><td><strong>Monday</strong><span class="sub">This week</span></td><td>08:00 – 16:00</td><td>Route 07</td><td>6</td><td><span class="pill p-green">Completed</span></td></tr>
-              <tr><td><strong>Tuesday</strong><span class="sub">This week</span></td><td>09:00 – 17:00</td><td>Route 07</td><td>5</td><td><span class="pill p-green">Completed</span></td></tr>
-              <tr><td><strong>Wednesday</strong><span class="sub">Today</span></td><td>08:00 – 16:00</td><td>Route 12</td><td>3</td><td><span class="pill p-blue">In progress</span></td></tr>
-              <tr><td><strong>Thursday</strong><span class="sub">Upcoming</span></td><td>09:00 – 17:00</td><td>Route 07</td><td>4</td><td><span class="pill p-amber">Scheduled</span></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- 9. INBUILT CHAT -->
+      <!-- 6. INDIVIDUAL 1-ON-1 DRIVER & GROUP CHAT -->
       <section class="view" id="v-chat">
         <div class="page-head">
           <div>
-            <div class="eyebrow">Team Collaboration</div>
-            <h2>Inbuilt Dispatch & Operations Chat</h2>
-            <p>Live channels, shipment threads, quick action chips & slash commands (<span style="font-weight:700;">/track #HL-3420</span>, <span style="font-weight:700;">/stock SKU-102</span>).</p>
+            <div class="eyebrow">Private & Group Messaging</div>
+            <h2>Direct Driver Chat & Custom Groups</h2>
+            <p>Start a private 1-on-1 chat with any individual driver/user, or create a custom group chat.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-dark" onclick="openGroupModal()"><i class="fas fa-users-line"></i> + New Group Chat</button>
           </div>
         </div>
+
         <div class="chat-box">
           <div class="chat-list">
-            <small style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:8px;">Channels</small>
-            <div class="chat-ch active" onclick="setChannel('#general-dispatch', this)"><span># general-dispatch</span><span class="pill p-green">Live</span></div>
-            <div class="chat-ch" onclick="setChannel('#HL-3420-vadodara', this)"><span># HL-3420-vadodara</span></div>
-            <div class="chat-ch" onclick="setChannel('#HL-3418-delay', this)"><span># HL-3418-delay</span><span class="pill p-rose">!</span></div>
-            <div class="chat-ch" onclick="setChannel('#warehouse-bays', this)"><span># warehouse-bays</span></div>
+            <small style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">My Groups & Active DMs</small>
+            <div id="myChatRooms"></div>
+
+            <small style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;margin:14px 0 6px;">Start 1-on-1 Chat (Click User)</small>
+            <div id="directUserList"></div>
           </div>
+
           <div class="chat-area">
-            <div class="chat-banner">
-              <i class="fas fa-thumbtack"></i> <strong>Pinned Shift Handover:</strong> Prioritize cold-chain #HL-3420 at Bay 1; monitor Warehouse B capacity (91%).
+            <div class="chat-top">
+              <strong id="activeRoomTitle">Select a Driver or Group to start chatting</strong>
+              <small id="activeRoomMembers" style="color:var(--muted);font-size:11px;"></small>
             </div>
             <div class="chat-msgs" id="chatMsgs"></div>
-            <div class="chat-chips">
-              <button class="chip" onclick="quickChat('📍 Live GPS location shared — on route.')">📍 Share Location</button>
-              <button class="chip" onclick="quickChat('✅ Arrived at Warehouse Gate.')">✅ Arrived at Gate</button>
-              <button class="chip" onclick="quickChat('⚠️ Traffic delay (+30m) reported.', 'Urgent')">⚠️ Report Delay</button>
-              <button class="chip" onclick="quickChat('/track #HL-3420')">⚡ /track #HL-3420</button>
-              <button class="chip" onclick="quickChat('/stock SKU-102')">📦 /stock SKU-102</button>
-            </div>
             <div class="chat-bar">
-              <input type="text" id="chatInput" placeholder="Message team or type /track #HL-3420..." onkeydown="if(event.key==='Enter') sendChat()">
-              <button class="btn btn-accent" onclick="sendChat()"><i class="fas fa-paper-plane"></i> Send</button>
+              <input type="text" id="chatInput" placeholder="Type a private message..." onkeydown="if(event.key==='Enter') sendChatMsg()">
+              <button class="btn btn-accent" onclick="sendChatMsg()"><i class="fas fa-paper-plane"></i> Send</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 10. SETTINGS (EVERY USER CAN CHANGE OWN ID & PASSWORD + CUSTOM COLORS) -->
+      <!-- 7. USERS & SECURITY AUDIT (ADMIN ONLY) -->
+      <section class="view" id="v-users">
+        <div class="page-head">
+          <div>
+            <div class="eyebrow">Admin Super-Control · Bcrypt+Salt</div>
+            <h2>User Management & Security Audit</h2>
+            <p>Admin can create users and reset any user's <strong>Name, Email, User ID, Password & Role</strong>. Passwords are never stored in plaintext.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-dark" onclick="openUserModal(null)"><i class="fas fa-user-plus"></i> Add User</button>
+          </div>
+        </div>
+
+        <div class="card pad-0" style="padding:6px 24px 12px;">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name & Email</th><th>User ID</th><th>Role</th><th>Hub / Route</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="usersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px;">
+          <div class="card-head"><h3><i class="fas fa-shield-halved"></i> Immutable Security Audit Log</h3></div>
+          <div id="auditLogsList"></div>
+        </div>
+      </section>
+
+      <!-- 8. SETTINGS (SELF-SERVICE ID & PASSWORD CHANGE) -->
       <section class="view" id="v-settings">
         <div class="page-head">
           <div>
-            <div class="eyebrow">Account & Security</div>
-            <h2>Settings · Change My ID & Password</h2>
-            <p>All users can update their own <strong>Name, Email, User ID, and Password</strong>, and customize UI colors.</p>
-          </div>
-          <div class="head-actions">
-            <button class="btn btn-light" onclick="openModal('colorModal')"><i class="fas fa-palette"></i> Custom Theme Colors</button>
+            <div class="eyebrow">Account Security</div>
+            <h2>Change My User ID & Password</h2>
+            <p>Every user can update their own <strong>Name, Email, User ID, and Password</strong> (salted bcrypt hash verified server-side).</p>
           </div>
         </div>
 
-        <div class="grid-equal">
-          <div class="card">
-            <div class="card-head"><h3><i class="fas fa-key"></i> My Credentials (Self-Service)</h3><span class="pill p-green">RLS Self-Edit</span></div>
-            <div class="form-2">
-              <div class="field"><label>Full Name</label><input type="text" id="myName"></div>
-              <div class="field"><label>Email</label><input type="email" id="myEmail"></div>
-            </div>
-            <div class="form-2">
-              <div class="field"><label>My User ID (Login ID)</label><input type="text" id="myCode"></div>
-              <div class="field"><label>Current Password *</label><input type="password" id="myCurrPass" placeholder="Verify current password"></div>
-            </div>
-            <div class="form-2">
-              <div class="field"><label>New Password</label><input type="password" id="myNewPass" placeholder="Leave blank to keep current"></div>
-              <div class="field"><label>Confirm New Password</label><input type="password" id="myConfPass" placeholder="Confirm new password"></div>
-            </div>
-            <button class="btn btn-accent" onclick="updateOwnCredentials()"><i class="fas fa-shield-halved"></i> Update My ID & Password</button>
+        <div class="card" style="max-width:680px;">
+          <div class="form-2">
+            <div class="field"><label>Full Name</label><input type="text" id="myName"></div>
+            <div class="field"><label>Email</label><input type="email" id="myEmail"></div>
           </div>
-
-          <div class="card">
-            <div class="card-head"><h3><i class="fas fa-sliders"></i> Preferences & Security</h3></div>
-            <div class="set-row"><div><strong>Email & WhatsApp notifications</strong><span>Shipment updates delivered in real time</span></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-            <div class="set-row"><div><strong>Rate-Limiting & Brute-Force Guard</strong><span>Max 35 requests/min & 5 login attempts</span></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-            <div class="set-row"><div><strong>Supabase Cloud Sync</strong><span>Connected to eldgpjcehbrisfyzlhlx.supabase.co</span></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
-            <div class="set-row"><div><strong>Auto-Lock Session</strong><span>Sign out to login screen when switching users</span></div><button class="btn btn-sm btn-light" onclick="logoutToLogin()">Lock Now</button></div>
+          <div class="form-2">
+            <div class="field"><label>My User ID (Login ID)</label><input type="text" id="myCode"></div>
+            <div class="field"><label>Current Password *</label><input type="password" id="myCurrPass" placeholder="Required to verify"></div>
           </div>
-        </div>
-      </section>
-
-      <!-- 11. SUPPORT -->
-      <section class="view" id="v-support">
-        <div class="page-head">
-          <div>
-            <div class="eyebrow">Help center</div>
-            <h2>Support</h2>
-            <p>We're here to help — reach us however you prefer.</p>
+          <div class="form-2">
+            <div class="field"><label>New Password (min 6 chars)</label><input type="password" id="myNewPass" placeholder="Leave blank to keep current"></div>
+            <div class="field"><label>Confirm New Password</label><input type="password" id="myConfPass" placeholder="Confirm new password"></div>
           </div>
-        </div>
-        <div class="sup-grid">
-          <div class="sup" onclick="go('chat')"><div class="ic"><i class="fas fa-comments"></i></div><strong>Inbuilt Live Chat</strong><span>Jump to team dispatch chat</span></div>
-          <div class="sup" onclick="showToast('📘 Opening LSCM SOP & E-Way Bill Guide...')"><div class="ic"><i class="fas fa-book-open"></i></div><strong>Knowledge base</strong><span>Guides, FAQs & tutorials</span></div>
-          <div class="sup" onclick="showToast('🎫 Support ticket created!')"><div class="ic"><i class="fas fa-ticket"></i></div><strong>Submit a ticket</strong><span>Response within 24 hours</span></div>
+          <button class="btn btn-accent" onclick="saveOwnCredentials()"><i class="fas fa-key"></i> Update My ID & Password</button>
         </div>
       </section>
 
     </main>
   </div>
 
-  <!-- FLOATING DOCK -->
   <div class="dock" id="dock"></div>
-
 </div>
 
 <!-- ================= MODALS ================= -->
 
-<!-- CUSTOM COLOR & THEME MODAL -->
-<div class="modal-bg" id="colorModal">
+<!-- CREATE GROUP CHAT MODAL -->
+<div class="modal-bg" id="groupModal">
   <div class="modal">
     <div class="card-head">
-      <h3><i class="fas fa-palette"></i> Custom Color & Theme Studio</h3>
-      <button class="btn btn-sm btn-light" onclick="closeModal('colorModal')"><i class="fas fa-xmark"></i></button>
+      <h3><i class="fas fa-users"></i> Create New Group Chat</h3>
+      <button class="btn btn-sm btn-light" onclick="closeModal('groupModal')"><i class="fas fa-xmark"></i></button>
     </div>
     <div class="field">
-      <label>Base Theme Preset</label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-sm btn-light" onclick="applyPresetTheme('editorial')">Editorial Warm (Default)</button>
-        <button class="btn btn-sm btn-light" onclick="applyPresetTheme('dark')">Obsidian Dark</button>
-        <button class="btn btn-sm btn-light" onclick="applyPresetTheme('midnight')">Midnight Slate</button>
-      </div>
+      <label>Group Name *</label>
+      <input type="text" id="groupNameInput" placeholder="e.g., Gujarat Cold-Chain Squad">
     </div>
     <div class="field">
-      <label>Custom Accent Color (Buttons, Active Tabs, Badges)</label>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <span class="swatch" style="background:#2e6b3e;" onclick="setAccent('#2e6b3e')"></span>
-        <span class="swatch" style="background:#10b981;" onclick="setAccent('#10b981')"></span>
-        <span class="swatch" style="background:#3e5f8a;" onclick="setAccent('#3e5f8a')"></span>
-        <span class="swatch" style="background:#c9873f;" onclick="setAccent('#c9873f')"></span>
-        <span class="swatch" style="background:#6c5b8a;" onclick="setAccent('#6c5b8a')"></span>
-        <span class="swatch" style="background:#b34a5a;" onclick="setAccent('#b34a5a')"></span>
-        <input type="color" id="accentPicker" value="#2e6b3e" onchange="setAccent(this.value)" style="width:44px;height:32px;padding:0;border:none;background:none;cursor:pointer;">
-      </div>
+      <label>Select Members (Drivers, Managers, Warehouse)</label>
+      <div id="groupMembersCheckboxes" style="max-height:200px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface-2);"></div>
     </div>
-    <div class="field">
-      <label>Custom Background & Surface Color</label>
-      <div style="display:flex;gap:12px;align-items:center;">
-        <div><small style="display:block;font-size:10px;color:var(--muted);">Background</small><input type="color" id="bgPicker" value="#f6f4ef" onchange="setCustomBg(this.value)" style="width:50px;height:32px;padding:0;border:none;cursor:pointer;"></div>
-        <div><small style="display:block;font-size:10px;color:var(--muted);">Card Surface</small><input type="color" id="surfPicker" value="#ffffff" onchange="setCustomSurf(this.value)" style="width:50px;height:32px;padding:0;border:none;cursor:pointer;"></div>
-        <button class="btn btn-sm btn-light" onclick="resetTheme()" style="margin-left:auto;">Reset Default</button>
-      </div>
-    </div>
+    <button class="btn btn-accent" style="width:100%;justify-content:center;" onclick="createGroupChat()">Create Group & Start Chatting</button>
   </div>
 </div>
 
-<!-- ADMIN USER CREATE / EDIT MODAL -->
+<!-- ADMIN USER MODAL -->
 <div class="modal-bg" id="userModal">
   <div class="modal">
     <div class="card-head">
-      <h3 id="userModalTitle"><i class="fas fa-user-shield"></i> Edit User Credentials</h3>
+      <h3 id="userModalTitle">Edit User</h3>
       <button class="btn btn-sm btn-light" onclick="closeModal('userModal')"><i class="fas fa-xmark"></i></button>
     </div>
-    <input type="hidden" id="uIdx">
+    <input type="hidden" id="uId">
     <div class="form-2">
-      <div class="field"><label>Full Name *</label><input type="text" id="uName" placeholder="Alex Morgan"></div>
-      <div class="field"><label>Email *</label><input type="email" id="uEmail" placeholder="alex@haulio.co"></div>
+      <div class="field"><label>Full Name *</label><input type="text" id="uName"></div>
+      <div class="field"><label>Email *</label><input type="email" id="uEmail"></div>
     </div>
     <div class="form-2">
-      <div class="field"><label>User ID *</label><input type="text" id="uCode" placeholder="ADM-001"></div>
-      <div class="field"><label>Password *</label><input type="text" id="uPass" placeholder="Set password"></div>
+      <div class="field"><label>User ID *</label><input type="text" id="uCode"></div>
+      <div class="field"><label>New Password (hashed with bcrypt)</label><input type="password" id="uPass" placeholder="Enter new password"></div>
     </div>
     <div class="form-2">
-      <div class="field">
-        <label>Role</label>
-        <select id="uRole">
-          <option value="admin">Admin</option>
-          <option value="manager">Manager</option>
-          <option value="warehouse">Warehouse</option>
-          <option value="driver">Driver</option>
-          <option value="supplier">Supplier</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Status</label>
-        <select id="uStatus">
-          <option value="Active">Active</option>
-          <option value="On leave">On leave</option>
-          <option value="Inactive">Inactive</option>
-        </select>
-      </div>
+      <div class="field"><label>Role</label><select id="uRole"><option value="admin">Admin</option><option value="manager">Manager</option><option value="warehouse">Warehouse</option><option value="driver">Driver</option><option value="supplier">Supplier</option></select></div>
+      <div class="field"><label>Status</label><select id="uStatus"><option value="Active">Active</option><option value="On leave">On leave</option><option value="Inactive">Inactive</option></select></div>
     </div>
-    <div class="field"><label>Hub / Route</label><input type="text" id="uHub" placeholder="Warehouse A"></div>
-    <button class="btn btn-accent" style="width:100%;justify-content:center;" onclick="saveAdminUser()">
-      <i class="fas fa-check"></i> Save User & Sync
-    </button>
+    <div class="field"><label>Assigned Hub / Route</label><input type="text" id="uHub"></div>
+    <button class="btn btn-accent" style="width:100%;justify-content:center;" onclick="saveAdminUser()">Save User to Supabase</button>
   </div>
 </div>
 
@@ -1120,29 +628,22 @@
 <div class="modal-bg" id="newShipModal">
   <div class="modal">
     <div class="card-head">
-      <h3><i class="fas fa-plus"></i> Create New Shipment</h3>
+      <h3><i class="fas fa-plus"></i> Dispatch New Shipment</h3>
       <button class="btn btn-sm btn-light" onclick="closeModal('newShipModal')"><i class="fas fa-xmark"></i></button>
     </div>
     <div class="form-2">
-      <div class="field"><label>Origin Hub</label><select id="nsOrigin"><option>Warehouse A (Vadodara)</option><option>Warehouse B (Ahmedabad)</option><option>Warehouse C (Mumbai)</option></select></div>
+      <div class="field"><label>Origin</label><input type="text" id="nsOrigin" value="Warehouse A (Vadodara)"></div>
       <div class="field"><label>Destination</label><input type="text" id="nsDest" placeholder="Surat, GJ"></div>
     </div>
     <div class="form-2">
-      <div class="field"><label>Driver</label><select id="nsDriver"><option value="DRV-301|John Driver">John Driver (DRV-301)</option><option value="DRV-303|Mike Chen">Mike Chen (DRV-303)</option></select></div>
-      <div class="field"><label>Cargo Details</label><input type="text" id="nsCargo" value="1.5t · 8 pallets"></div>
+      <div class="field"><label>Assign Driver</label><select id="nsDriver"></select></div>
+      <div class="field"><label>Vehicle No.</label><input type="text" id="nsVehicle" value="GJ-06-XX-8421"></div>
     </div>
-    <button class="btn btn-accent" style="width:100%;justify-content:center;" onclick="createNewShipment()">Dispatch & Generate E-Way Bill</button>
-  </div>
-</div>
-
-<!-- E-WAY BILL MODAL -->
-<div class="modal-bg" id="ewayModal">
-  <div class="modal">
-    <div class="card-head">
-      <h3><i class="fas fa-file-invoice"></i> GST E-Way Bill & Live Customer Link</h3>
-      <button class="btn btn-sm btn-light" onclick="closeModal('ewayModal')"><i class="fas fa-xmark"></i></button>
+    <div class="form-2">
+      <div class="field"><label>Cargo</label><input type="text" id="nsCargo" value="1.5t · 8 pallets"></div>
+      <div class="field"><label>Freight (₹)</label><input type="number" id="nsFreight" value="14500"></div>
     </div>
-    <div id="ewayBody" style="font-size:13px;line-height:1.65;"></div>
+    <button class="btn btn-accent" style="width:100%;justify-content:center;" onclick="createShipment()">Create Shipment</button>
   </div>
 </div>
 
@@ -1150,10 +651,10 @@
 <div class="modal-bg" id="podModal">
   <div class="modal">
     <div class="card-head">
-      <h3><i class="fas fa-signature"></i> Digital Proof of Delivery (POD)</h3>
+      <h3><i class="fas fa-signature"></i> Capture Proof of Delivery (POD)</h3>
       <button class="btn btn-sm btn-light" onclick="closeModal('podModal')"><i class="fas fa-xmark"></i></button>
     </div>
-    <p style="font-size:12px;color:var(--ink-soft);margin-bottom:10px;">Shipment <strong id="podShipLbl">#HL-3420</strong> · Sign below to confirm delivery:</p>
+    <p style="font-size:12px;color:var(--ink-soft);margin-bottom:10px;">Shipment: <strong id="podShipLbl"></strong></p>
     <canvas id="sigPad" width="460" height="140" style="width:100%;height:140px;background:var(--surface-2);border:1.5px dashed var(--accent);border-radius:14px;cursor:crosshair;margin-bottom:12px;"></canvas>
     <div style="display:flex;gap:10px;">
       <button class="btn btn-light" onclick="clearSig()">Clear</button>
@@ -1162,731 +663,543 @@
   </div>
 </div>
 
-<!-- QR SCAN MODAL -->
-<div class="modal-bg" id="qrModal">
-  <div class="modal" style="text-align:center;">
+<!-- CUSTOM COLOR STUDIO MODAL -->
+<div class="modal-bg" id="colorModal">
+  <div class="modal">
     <div class="card-head">
-      <h3><i class="fas fa-qrcode"></i> QR / Barcode Scanner</h3>
-      <button class="btn btn-sm btn-light" onclick="closeModal('qrModal')"><i class="fas fa-xmark"></i></button>
+      <h3><i class="fas fa-palette"></i> Custom Theme & Color Studio</h3>
+      <button class="btn btn-sm btn-light" onclick="closeModal('colorModal')"><i class="fas fa-xmark"></i></button>
     </div>
-    <div style="padding:28px;border:2px dashed var(--accent);border-radius:18px;background:var(--surface-2);margin-bottom:14px;">
-      <i class="fas fa-barcode" style="font-size:48px;color:var(--accent);margin-bottom:10px;"></i>
-      <p style="font-size:12.5px;color:var(--ink-soft);">Ready to scan pallet barcode or simulate stock-in</p>
+    <div class="field">
+      <label>Accent Color</label>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="swatch" style="background:#2e6b3e;" onclick="setAccent('#2e6b3e')"></span>
+        <span class="swatch" style="background:#10b981;" onclick="setAccent('#10b981')"></span>
+        <span class="swatch" style="background:#3e5f8a;" onclick="setAccent('#3e5f8a')"></span>
+        <span class="swatch" style="background:#c9873f;" onclick="setAccent('#c9873f')"></span>
+        <span class="swatch" style="background:#6c5b8a;" onclick="setAccent('#6c5b8a')"></span>
+        <input type="color" value="#2e6b3e" onchange="setAccent(this.value)" style="width:42px;height:32px;border:none;background:none;cursor:pointer;">
+      </div>
     </div>
-    <button class="btn btn-accent" style="width:100%;justify-content:center;" onclick="simulateScan()">Simulate Scan: SKU-102 (+50 Units)</button>
+    <div class="field">
+      <label>Base Theme</label>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sm btn-light" onclick="applyTheme('editorial')">Editorial Warm</button>
+        <button class="btn btn-sm btn-light" onclick="applyTheme('dark')">Obsidian Dark</button>
+      </div>
+    </div>
   </div>
 </div>
 
 <script>
 /* ============================================================================
-   1. SUPABASE LIVE CLIENT (WITH GRACEFUL LOCAL FALLBACK)
+   SUPABASE ZERO-TRUST RPC CLIENT (NO DIRECT ANON TABLE DUMPS)
 ============================================================================ */
 const SUPABASE_URL = 'https://eldgpjcehbrisfyzlhlx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_wdXg3awGOj2U3tDjsYK-0w_NNmytD05';
-let sb = null;
-try {
-  if (window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-} catch (e) { console.warn('Local fallback mode'); }
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-/* ============================================================================
-   2. RATE LIMITER & SANITIZER
-============================================================================ */
-let reqCount = 0;
-let winStart = Date.now();
-function allowRequest() {
-  if (Date.now() - winStart > 60000) { winStart = Date.now(); reqCount = 0; }
-  if (reqCount >= 40) { showToast('⛔ Rate limit reached (40 req/min). Please wait.'); return false; }
-  reqCount++;
-  return true;
-}
-function clean(s) { return typeof s === 'string' ? s.replace(/[<>]/g, '').trim() : s; }
+let SESSION_TOKEN = sessionStorage.getItem('haulio_token') || null;
+let STATE = { me: null, users: [], shipments: [], warehouses: [], dock_bays: [], inventory: [], suppliers: [], audit_logs: [] };
+let CHAT = { rooms: [], messages: [], activeRoomId: null };
+let activeView = 'dashboard';
+let dashMap = null, fleetMap = null;
 
-/* ============================================================================
-   3. DATA STORE (ESSENTIAL: NAME, EMAIL, ID, PASSWORD, ROLE)
-============================================================================ */
-let USERS = [
-  { name: 'Alex Morgan',    email: 'alex@haulio.co',          code: 'ADM-001', pass: 'Admin@2026',     role: 'admin',     hub: 'HQ',          status: 'Active',   last: 'Just now' },
-  { name: 'Priya Sharma',   email: 'priya@haulio.co',         code: 'MGR-101', pass: 'Manager@2026',   role: 'manager',   hub: 'Warehouse A', status: 'Active',   last: '12 min ago' },
-  { name: 'Rohan Desai',    email: 'rohan@haulio.co',         code: 'WHS-201', pass: 'Warehouse@2026', role: 'warehouse', hub: 'Warehouse B', status: 'Active',   last: '5 min ago' },
-  { name: 'John Driver',    email: 'john@haulio.co',          code: 'DRV-301', pass: 'Driver@2026',    role: 'driver',    hub: 'Route 07',    status: 'Active',   last: '2 min ago' },
-  { name: 'Sara Patel',     email: 'sara@haulio.co',          code: 'DRV-302', pass: 'Driver@302',     role: 'driver',    hub: 'Route 09',    status: 'On leave', last: '2 days ago' },
-  { name: 'Mike Chen',      email: 'mike@haulio.co',          code: 'DRV-303', pass: 'Driver@303',     role: 'driver',    hub: 'Route 12',    status: 'Active',   last: '8 min ago' },
-  { name: 'Bharat Freight', email: 'vendor@bharatfreight.in', code: 'SUP-401', pass: 'Supplier@2026',  role: 'supplier',  hub: 'Warehouse C', status: 'Active',   last: '1 hr ago' }
-];
-
-let SHIPMENTS = [
-  { id: '#HL-3421', eway: 'EWB-781920441', origin: 'Warehouse A', dest: 'Mumbai, MH',    driverCode: 'DRV-303', driver: 'Mike Chen',   vehicle: 'GJ-06-AB-1120', cargo: '1.2t · 8 pallets',  temp: '22°C',   status: 'Delivered',  eta: '—' },
-  { id: '#HL-3420', eway: 'EWB-781920442', origin: 'Warehouse B', dest: 'Ahmedabad, GJ', driverCode: 'DRV-301', driver: 'John Driver', vehicle: 'GJ-06-XX-8421', cargo: '0.8t · 5 pallets',  temp: '4.2°C',  status: 'In transit', eta: '1h 15m' },
-  { id: '#HL-3419', eway: 'EWB-781920443', origin: 'Warehouse C', dest: 'Pune, MH',      driverCode: 'DRV-302', driver: 'Sara Patel',  vehicle: 'GJ-01-TT-9081', cargo: '2.4t · 12 pallets', temp: 'Ambient',status: 'Pending',    eta: '21:30' },
-  { id: '#HL-3418', eway: 'EWB-781920444', origin: 'Warehouse A', dest: 'Bengaluru, KA', driverCode: 'DRV-303', driver: 'Mike Chen',   vehicle: 'MH-04-DK-5512', cargo: '1.7t · 9 pallets',  temp: 'Ambient',status: 'Delayed',    eta: '+45m' }
-];
-
-let INVENTORY = [
-  { sku: 'SKU-101', name: 'Lithium Battery Pack',       abc: 'A', wh: 'Warehouse A', qty: 320, min: 100, exp: '2028-06-15' },
-  { sku: 'SKU-102', name: 'Cold-Chain Thermal Box',     abc: 'A', wh: 'Warehouse A', qty: 42,  min: 80,  exp: '2027-01-10' },
-  { sku: 'SKU-103', name: 'HDPE Euro Pallets',          abc: 'B', wh: 'Warehouse B', qty: 540, min: 150, exp: 'N/A' },
-  { sku: 'SKU-104', name: 'Dairy Concentrate 25L',      abc: 'A', wh: 'Warehouse B', qty: 28,  min: 60,  exp: '2026-12-12 (FEFO)' }
-];
-
-let BAYS = [
-  { name: 'Bay 01', state: 'busy', truck: 'GJ-06-XX-8421' },
-  { name: 'Bay 02', state: 'free', truck: 'Available' },
-  { name: 'Bay 03', state: 'busy', truck: 'MH-04-DK-5512' },
-  { name: 'Bay 04', state: 'free', truck: 'Available' },
-  { name: 'Bay 05', state: 'busy', truck: 'GJ-01-TT-9081' },
-  { name: 'Bay 06', state: 'free', truck: 'Available' }
-];
-
-let MESSAGES = [
-  { ch: '#general-dispatch', sender: 'Priya Sharma', code: 'MGR-101', text: '@DRV-301 Confirm cold-chain temperature on #HL-3420 before leaving Warehouse A.', time: '19:40', urgent: true },
-  { ch: '#general-dispatch', sender: 'John Driver',  code: 'DRV-301', text: 'Confirmed @MGR-101! Reefer locked at 4.2°C. Departing now.', time: '19:42', urgent: false },
-  { ch: '#general-dispatch', sender: 'Rohan Desai',  code: 'WHS-201', text: 'SKU-102 dropped below reorder point (42 units).', time: '19:48', urgent: false }
-];
-
-let currentUser = USERS[0];
-let view = 'dashboard';
-let activeChannel = '#general-dispatch';
-
-/* ============================================================================
-   4. NAVIGATION CONFIG (ALL ROLES)
-============================================================================ */
-const NAV = {
-  admin: [
-    { id:'dashboard',   icon:'fa-table-cells-large', label:'Dashboard',   tabIcon:'fa-house' },
-    { id:'users',       icon:'fa-users',              label:'Users',       tabIcon:'fa-users' },
-    { id:'shipments',   icon:'fa-box',                label:'Shipments',   tabIcon:'fa-box' },
-    { id:'drivers',     icon:'fa-id-card',            label:'Drivers',     tabIcon:'fa-id-card' },
-    { id:'warehouses',  icon:'fa-warehouse',          label:'Warehouses',  tabIcon:'fa-warehouse' },
-    { id:'procurement', icon:'fa-handshake',          label:'Procurement', tabIcon:'fa-handshake' },
-    { id:'chat',        icon:'fa-comments',           label:'Chat',        tabIcon:'fa-comments' },
-    { id:'settings',    icon:'fa-gear',               label:'Settings',    tabIcon:'fa-gear' },
-    { id:'support',     icon:'fa-headset',            label:'Support',     tabIcon:'fa-headset' }
-  ],
-  manager: [
-    { id:'dashboard',   icon:'fa-table-cells-large', label:'Dashboard',   tabIcon:'fa-house' },
-    { id:'shipments',   icon:'fa-box',                label:'Shipments',   tabIcon:'fa-box' },
-    { id:'drivers',     icon:'fa-id-card',            label:'Drivers',     tabIcon:'fa-id-card' },
-    { id:'warehouses',  icon:'fa-warehouse',          label:'Warehouses',  tabIcon:'fa-warehouse' },
-    { id:'procurement', icon:'fa-handshake',          label:'Procurement', tabIcon:'fa-handshake' },
-    { id:'chat',        icon:'fa-comments',           label:'Chat',        tabIcon:'fa-comments' },
-    { id:'settings',    icon:'fa-gear',               label:'Settings',    tabIcon:'fa-gear' },
-    { id:'support',     icon:'fa-headset',            label:'Support',     tabIcon:'fa-headset' }
-  ],
-  warehouse: [
-    { id:'warehouses',  icon:'fa-warehouse',          label:'Warehouses',  tabIcon:'fa-warehouse' },
-    { id:'shipments',   icon:'fa-box',                label:'Shipments',   tabIcon:'fa-box' },
-    { id:'procurement', icon:'fa-handshake',          label:'Gate Pass',   tabIcon:'fa-handshake' },
-    { id:'chat',        icon:'fa-comments',           label:'Chat',        tabIcon:'fa-comments' },
-    { id:'settings',    icon:'fa-gear',               label:'Settings',    tabIcon:'fa-gear' }
-  ],
-  driver: [
-    { id:'dashboard',   icon:'fa-table-cells-large', label:'Dashboard',   tabIcon:'fa-house' },
-    { id:'routes',      icon:'fa-route',              label:'My Routes',   tabIcon:'fa-route' },
-    { id:'schedule',    icon:'fa-calendar-days',      label:'Schedule',    tabIcon:'fa-calendar-days' },
-    { id:'chat',        icon:'fa-comments',           label:'Chat',        tabIcon:'fa-comments' },
-    { id:'settings',    icon:'fa-gear',               label:'Settings',    tabIcon:'fa-gear' },
-    { id:'support',     icon:'fa-headset',            label:'Support',     tabIcon:'fa-headset' }
-  ],
-  supplier: [
-    { id:'procurement', icon:'fa-handshake',          label:'Procurement', tabIcon:'fa-handshake' },
-    { id:'shipments',   icon:'fa-box',                label:'Deliveries',  tabIcon:'fa-box' },
-    { id:'chat',        icon:'fa-comments',           label:'Chat',        tabIcon:'fa-comments' },
-    { id:'settings',    icon:'fa-gear',               label:'Settings',    tabIcon:'fa-gear' }
-  ]
-};
-
-/* ============================================================================
-   5. LOGIN & SESSION FUNCTIONS
-============================================================================ */
-function renderDemoPills() {
-  document.getElementById('demoAccountPills').innerHTML = USERS.map(u => `
-    <button class="demo-btn" onclick="fillDemo('${u.code}','${u.pass}')">
-      ${u.role.toUpperCase()} · <strong>${u.code}</strong>
-    </button>
-  `).join('');
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 }
 
-function fillDemo(code, pass) {
-  document.getElementById('loginId').value = code;
-  document.getElementById('loginPass').value = pass;
-}
+/* ============================================================================
+   1. AUTHENTICATION (BCRYPT+SALT + RATE LIMIT + LOCKOUT)
+============================================================================ */
+async function handleLogin() {
+  const id = document.getElementById('loginId').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginErr');
+  const btn = document.getElementById('loginBtn');
+  if (!id || !pass) { err.style.display = 'block'; err.innerText = 'Please enter your User ID/Email and Password.'; return; }
 
-function handleLogin() {
-  if (!allowRequest()) return;
-  const idInput = document.getElementById('loginId').value.trim().toLowerCase();
-  const passInput = document.getElementById('loginPass').value;
-  const errBox = document.getElementById('loginErr');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
+  const { data, error } = await sb.rpc('rpc_login', { p_identifier: id, p_password: pass });
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-shield-halved"></i> Authenticate & Sign In';
 
-  const found = USERS.find(u => u.code.toLowerCase() === idInput || u.email.toLowerCase() === idInput);
-  if (!found || found.pass !== passInput) {
-    errBox.style.display = 'block';
-    errBox.innerText = 'Invalid User ID/Email or Password. Try one of the demo accounts below.';
+  if (error) {
+    err.style.display = 'block';
+    err.innerText = error.message;
     return;
   }
 
-  errBox.style.display = 'none';
+  err.style.display = 'none';
+  SESSION_TOKEN = data.token;
+  sessionStorage.setItem('haulio_token', SESSION_TOKEN);
+  document.getElementById('loginPass').value = '';
   document.getElementById('loginScreen').classList.add('hidden');
-  loginAsUser(found);
-  showToast(`Signed in as ${found.name} (${found.code})`);
+  await refreshAll();
+  showToast(`Welcome, ${data.full_name} (${data.user_code})`);
 }
 
-function logoutToLogin() {
-  renderDemoPills();
-  document.getElementById('loginId').value = currentUser.code;
-  document.getElementById('loginPass').value = currentUser.pass;
+async function handleLogout() {
+  if (SESSION_TOKEN) await sb.rpc('rpc_logout', { p_token: SESSION_TOKEN });
+  SESSION_TOKEN = null;
+  sessionStorage.removeItem('haulio_token');
   document.getElementById('loginScreen').classList.remove('hidden');
-}
-
-function loginAsUser(user) {
-  currentUser = user;
-  document.querySelectorAll('#roleBtns button').forEach(b => b.classList.toggle('active', b.dataset.role === user.role));
-
-  const av = user.name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
-  document.getElementById('headerAvatar').innerText = av;
-  document.getElementById('headerName').innerText = user.name;
-  document.getElementById('headerCode').innerText = `${user.code} · Sign out`;
-
-  // Fill Self-Service Credential Fields in Settings
-  document.getElementById('myName').value = user.name;
-  document.getElementById('myEmail').value = user.email;
-  document.getElementById('myCode').value = user.code;
-  document.getElementById('myCurrPass').value = '';
-  document.getElementById('myNewPass').value = '';
-  document.getElementById('myConfPass').value = '';
-
-  go(NAV[user.role][0].id);
+  showToast('Signed out securely');
 }
 
 /* ============================================================================
-   6. NAVIGATION & RENDERING
+   2. BOOTSTRAP LIVE DATA FROM SUPABASE
 ============================================================================ */
+async function refreshAll() {
+  if (!SESSION_TOKEN) { document.getElementById('loginScreen').classList.remove('hidden'); return; }
+  const { data, error } = await sb.rpc('rpc_bootstrap', { p_token: SESSION_TOKEN });
+  if (error) {
+    sessionStorage.removeItem('haulio_token');
+    SESSION_TOKEN = null;
+    document.getElementById('loginScreen').classList.remove('hidden');
+    return;
+  }
+  STATE = data;
+  document.getElementById('loginScreen').classList.add('hidden');
+  updateHeader();
+  buildNav();
+  renderAll();
+  await refreshChats();
+}
+
+function updateHeader() {
+  const me = STATE.me;
+  const av = me.full_name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  document.getElementById('headerAvatar').innerText = av;
+  document.getElementById('headerName').innerText = me.full_name;
+  document.getElementById('headerCode').innerText = `${me.user_code} · Sign out`;
+  document.getElementById('roleBadge').innerText = `${me.role.toUpperCase()} · RLS ACTIVE`;
+  document.getElementById('dashHeadline').innerText = `Good evening, ${me.full_name.split(' ')[0]}.`;
+
+  document.getElementById('myName').value = me.full_name;
+  document.getElementById('myEmail').value = me.email;
+  document.getElementById('myCode').value = me.user_code;
+}
+
+const ROLE_TABS = {
+  admin:     ['dashboard','shipments','drivers','warehouses','procurement','chat','users','settings'],
+  manager:   ['dashboard','shipments','drivers','warehouses','procurement','chat','settings'],
+  warehouse: ['warehouses','shipments','procurement','chat','settings'],
+  driver:    ['dashboard','shipments','drivers','chat','settings'],
+  supplier:  ['procurement','shipments','chat','settings']
+};
+const TAB_META = {
+  dashboard:   { icon:'fa-house',       label:'Dashboard' },
+  shipments:   { icon:'fa-box',         label:'Shipments' },
+  drivers:     { icon:'fa-id-card',     label:'Drivers & GPS' },
+  warehouses:  { icon:'fa-warehouse',   label:'Warehouses' },
+  procurement: { icon:'fa-handshake',   label:'Procurement' },
+  chat:        { icon:'fa-comments',    label:'Chat' },
+  users:       { icon:'fa-users',       label:'Users & Audit' },
+  settings:    { icon:'fa-key',         label:'My ID & Pass' }
+};
+
 function buildNav() {
-  const items = NAV[currentUser.role];
-  const tabs = document.getElementById('tabs');
-  tabs.innerHTML = '';
-  items.forEach(it => {
-    const b = document.createElement('button');
-    b.className = 'tab' + (it.id === view ? ' active' : '');
-    b.innerHTML = `<i class="fas ${it.tabIcon}"></i> ${it.label}`;
-    b.onclick = () => go(it.id);
-    tabs.appendChild(b);
-  });
+  const allowed = ROLE_TABS[STATE.me.role] || ['dashboard','chat','settings'];
+  if (!allowed.includes(activeView)) activeView = allowed[0];
 
-  const dock = document.getElementById('dock');
-  dock.innerHTML = '';
-  const mainItems = items.filter(i => i.id !== 'settings' && i.id !== 'support').slice(0, 5);
-  mainItems.forEach(it => {
-    const b = document.createElement('button');
-    b.className = it.id === view ? 'active' : '';
-    b.innerHTML = `<i class="fas ${it.icon}"></i> ${it.label}`;
-    b.onclick = () => go(it.id);
-    dock.appendChild(b);
-  });
+  document.getElementById('tabs').innerHTML = allowed.map(id => `
+    <button class="tab ${id === activeView ? 'active' : ''}" onclick="go('${id}')">
+      <i class="fas ${TAB_META[id].icon}"></i> ${TAB_META[id].label}
+    </button>
+  `).join('');
 
-  const sep = document.createElement('div');
-  sep.className = 'sep';
-  dock.appendChild(sep);
+  document.getElementById('dock').innerHTML = allowed.slice(0, 6).map(id => `
+    <button class="${id === activeView ? 'active' : ''}" onclick="go('${id}')">
+      <i class="fas ${TAB_META[id].icon}"></i> ${TAB_META[id].label}
+    </button>
+  `).join('');
 
-  const s = document.createElement('button');
-  s.className = view === 'settings' ? 'active' : '';
-  s.innerHTML = `<i class="fas fa-gear"></i>`;
-  s.title = 'Settings';
-  s.onclick = () => go('settings');
-  dock.appendChild(s);
-
-  const sup = document.createElement('button');
-  sup.className = view === 'support' ? 'active' : '';
-  sup.innerHTML = `<i class="fas fa-headset"></i>`;
-  sup.title = 'Support';
-  sup.onclick = () => go('support');
-  dock.appendChild(sup);
-
-  const av = document.createElement('div');
-  av.className = 'dock-av';
-  av.innerText = currentUser.name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
-  dock.appendChild(av);
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('v-' + activeView).classList.add('active');
 }
 
 function go(id) {
-  const allowed = NAV[currentUser.role].map(i => i.id);
-  if (!allowed.includes(id)) id = allowed[0];
-  view = id;
-
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.getElementById('v-' + id).classList.add('active');
-
+  activeView = id;
   buildNav();
-  document.querySelector('.main').scrollTop = 0;
-
-  renderDashboard();
-  renderUsers('All');
-  renderShipments('All');
-  renderDrivers();
-  renderWarehouses();
-  renderChat();
-}
-
-function pillHtml(status) {
-  const map = { 'Delivered':'p-green', 'Active':'p-green', 'In transit':'p-blue', 'Pending':'p-amber', 'On leave':'p-amber', 'Delayed':'p-rose', 'Inactive':'p-gray' };
-  return `<span class="pill ${map[status] || 'p-gray'}">${status}</span>`;
-}
-
-function renderDashboard() {
-  const r = currentUser.role;
-  const firstName = currentUser.name.split(' ')[0];
-  document.getElementById('dashEyebrow').innerText = r === 'driver' ? 'Driver · Today' : (r === 'manager' ? 'Operations' : 'Overview');
-  document.getElementById('dashHeadline').innerText = `Good morning, ${firstName}.`;
-
-  const stats = document.getElementById('statGrid');
-  const left = document.getElementById('dLeft');
-  const right = document.getElementById('dRight');
-  const lh = document.getElementById('dLeftHead');
-  const rh = document.getElementById('dRightHead');
-
-  if (r === 'driver') {
-    stats.innerHTML = `
-      <div class="stat"><div class="top"><div class="ic g"><i class="fas fa-truck-fast"></i></div><span class="delta up">+5 today</span></div><div class="num">18</div><div class="lbl">Deliveries today</div></div>
-      <div class="stat"><div class="top"><div class="ic b"><i class="fas fa-clock"></i></div><span class="delta up">2 left</span></div><div class="num">4</div><div class="lbl">Stops remaining</div></div>
-      <div class="stat"><div class="top"><div class="ic a"><i class="fas fa-star"></i></div><span class="delta up">4.8 ★</span></div><div class="num">4.9</div><div class="lbl">Driver rating</div></div>
-      <div class="stat"><div class="top"><div class="ic l"><i class="fas fa-road"></i></div><span class="delta up">+12 km</span></div><div class="num">142</div><div class="lbl">km driven today</div></div>
-    `;
-    lh.innerHTML = "<i class='fas fa-list-check'></i> Today's deliveries";
-    rh.innerHTML = "<i class='fas fa-route'></i> My route";
-    left.innerHTML = `
-      <div class="person"><div class="av" style="background:var(--accent-soft);color:var(--accent);"><i class="fas fa-check"></i></div><div class="info"><strong>Stop 1 · Warehouse A</strong><small>Pickup · 09:30 AM</small></div><span class="pill p-green">Done</span></div>
-      <div class="person"><div class="av" style="background:var(--blue-soft);color:var(--blue);"><i class="fas fa-location-dot"></i></div><div class="info"><strong>Stop 2 · SG Highway Hub</strong><small>Delivery · ETA 11:15 AM</small></div><span class="pill p-blue">Next</span></div>
-      <div class="person"><div class="av" style="background:var(--lav-soft);color:var(--lav);"><i class="fas fa-location-dot"></i></div><div class="info"><strong>Stop 3 · Sanand Industrial Park</strong><small>Delivery · ETA 01:40 PM</small></div><span class="pill p-amber">Upcoming</span></div>`;
-    right.innerHTML = `
-      <div class="hero" style="padding:20px;margin-bottom:14px;">
-        <div><small>Next delivery</small><h2 style="font-size:30px;">11:15 AM</h2><span style="font-size:12px;">Ahmedabad, GJ</span></div>
-        <i class="fas fa-truck" style="font-size:30px;color:rgba(255,255,255,.4);"></i>
-      </div>
-      <div class="map"><i class="fas fa-route"></i> 3 stops · 18.4 km remaining</div>`;
-    return;
-  }
-
-  stats.innerHTML = `
-    <div class="stat"><div class="top"><div class="ic g"><i class="fas fa-users"></i></div><span class="delta up">+12%</span></div><div class="num">${USERS.length}</div><div class="lbl">Active RBAC Users</div></div>
-    <div class="stat"><div class="top"><div class="ic b"><i class="fas fa-truck"></i></div><span class="delta up">+8%</span></div><div class="num">${SHIPMENTS.length}</div><div class="lbl">Active Shipments</div></div>
-    <div class="stat"><div class="top"><div class="ic a"><i class="fas fa-indian-rupee-sign"></i></div><span class="delta up">+6.2%</span></div><div class="num">₹8.42L</div><div class="lbl">Revenue (MTD)</div></div>
-    <div class="stat"><div class="top"><div class="ic l"><i class="fas fa-warehouse"></i></div><span class="delta up">3 hubs</span></div><div class="num">3</div><div class="lbl">Warehouses</div></div>
-  `;
-  lh.innerHTML = '<i class="fas fa-box"></i> Live shipments';
-  rh.innerHTML = '<i class="fas fa-user-group"></i> Driver availability';
-  left.innerHTML = `
-    <table>
-      <thead><tr><th>Shipment</th><th>Destination</th><th>Driver</th><th>Status</th></tr></thead>
-      <tbody>
-        ${SHIPMENTS.map(s => `
-          <tr>
-            <td><strong>${s.id}</strong><span class="sub">${s.cargo}</span></td>
-            <td>${s.dest}</td>
-            <td>${s.driver}</td>
-            <td>${pillHtml(s.status)}</td>
-          </tr>
-        `).join('')}
-      </tbody>
-    </table>`;
-  right.innerHTML = USERS.filter(u => u.role === 'driver').map(d => `
-    <div class="person">
-      <div class="av" style="background:var(--blue-soft);color:var(--blue);">${d.code.slice(-2)}</div>
-      <div class="info"><strong>${d.name}</strong><small>${d.hub} · ${d.code}</small></div>
-      <span class="meta">${d.status}</span>
-    </div>
-  `).join('') + `<div class="map"><i class="fas fa-location-dot"></i> Fleet live map</div>`;
+  if (id === 'dashboard' || id === 'drivers') setTimeout(renderMaps, 120);
+  if (id === 'chat') refreshChats();
 }
 
 /* ============================================================================
-   7. USERS (ADMIN EDIT ALL; ALL USERS EDIT OWN ID & PASS)
+   3. RENDERERS (ALL LIVE DATA FROM SUPABASE)
 ============================================================================ */
-function renderUsers(roleFilter, chipEl) {
-  if (chipEl) {
-    document.querySelectorAll('#userFilterChips .chip').forEach(c => c.classList.remove('active'));
-    chipEl.classList.add('active');
-  }
-  const list = roleFilter === 'All' ? USERS : USERS.filter(u => u.role === roleFilter);
-  const isAdmin = currentUser.role === 'admin';
+function pill(s) {
+  const m = { 'Delivered':'p-green', 'Active':'p-green', 'Optimal':'p-green', 'In transit':'p-blue', 'Pending':'p-amber', 'Near full':'p-amber', 'Delayed':'p-rose' };
+  return `<span class="pill ${m[s] || 'p-gray'}">${esc(s)}</span>`;
+}
 
-  document.getElementById('usersTbody').innerHTML = list.map(u => {
-    const realIdx = USERS.indexOf(u);
+function renderAll() {
+  // Stats
+  document.getElementById('statGrid').innerHTML = `
+    <div class="stat"><div class="top"><div class="ic g"><i class="fas fa-box"></i></div><span class="delta">Live DB</span></div><div class="num">${STATE.shipments.length}</div><div class="lbl">Shipments</div></div>
+    <div class="stat"><div class="top"><div class="ic b"><i class="fas fa-users"></i></div><span class="delta">RBAC</span></div><div class="num">${STATE.users.length}</div><div class="lbl">Verified Users</div></div>
+    <div class="stat"><div class="top"><div class="ic a"><i class="fas fa-warehouse"></i></div><span class="delta">WMS</span></div><div class="num">${STATE.warehouses.length}</div><div class="lbl">Warehouses</div></div>
+    <div class="stat"><div class="top"><div class="ic l"><i class="fas fa-boxes-stacked"></i></div><span class="delta">FEFO</span></div><div class="num">${STATE.inventory.length}</div><div class="lbl">Tracked SKUs</div></div>
+  `;
+
+  // Dashboard Shipments
+  document.getElementById('dLeft').innerHTML = `
+    <table><thead><tr><th>Shipment</th><th>Destination</th><th>Driver</th><th>Status</th></tr></thead>
+    <tbody>${STATE.shipments.slice(0, 6).map(s => `
+      <tr><td><strong>${esc(s.shipment_id)}</strong><span class="sub">${esc(s.eway_bill)}</span></td><td>${esc(s.destination)}</td><td>${esc(s.driver_name)}</td><td>${pill(s.status)}</td></tr>
+    `).join('')}</tbody></table>
+  `;
+
+  // Shipments Table
+  document.getElementById('shipmentsTbody').innerHTML = STATE.shipments.map(s => `
+    <tr>
+      <td><strong>${esc(s.shipment_id)}</strong><span class="sub">${esc(s.eway_bill)} · OTP: ${esc(s.otp)}</span></td>
+      <td>${esc(s.origin)} → <strong>${esc(s.destination)}</strong></td>
+      <td>${esc(s.driver_name)}<span class="sub">${esc(s.vehicle_no)}</span></td>
+      <td>${esc(s.cargo_info)}<span class="sub">${esc(s.temp)}</span></td>
+      <td>${pill(s.status)}</td>
+      <td>${s.status !== 'Delivered' ? `<a onclick="openPodModal('${esc(s.shipment_id)}')">Capture POD</a>` : '<span style="color:var(--muted);">Completed</span>'}</td>
+    </tr>
+  `).join('');
+
+  // Driver Dropdown in New Shipment Modal
+  const drivers = STATE.users.filter(u => u.role === 'driver');
+  document.getElementById('nsDriver').innerHTML = drivers.map(d => `<option value="${esc(d.user_code)}|${esc(d.full_name)}">${esc(d.full_name)} (${esc(d.user_code)})</option>`).join('');
+
+  // Drivers List (Click to Start 1-on-1 DM!)
+  document.getElementById('driversList').innerHTML = drivers.map(d => `
+    <div class="person">
+      <div class="av" style="background:var(--accent-soft);color:var(--accent);">${esc(d.user_code.slice(-2))}</div>
+      <div class="info"><strong>${esc(d.full_name)} (${esc(d.user_code)})</strong><small>${esc(d.hub_assigned)} · GPS: ${Number(d.lat).toFixed(3)}, ${Number(d.lng).toFixed(3)}</small></div>
+      <button class="btn btn-sm btn-accent" onclick="startDmWith('${esc(d.user_code)}','${esc(d.full_name)}')"><i class="fas fa-comment"></i> Chat</button>
+    </div>
+  `).join('');
+
+  // Warehouses, Bays, Inventory
+  document.getElementById('whGrid').innerHTML = STATE.warehouses.map(w => `
+    <div class="wh">
+      <div class="wh-top"><div><h4>${esc(w.name)}</h4><small>${esc(w.city)} · ${esc(w.pin_code)}</small></div>${pill(w.status)}</div>
+      <div class="wh-line"><span>Capacity</span><strong>${w.capacity_pct}%</strong></div>
+      <div class="wh-line"><span>Items Stored</span><strong>${w.items_stored}</strong></div>
+      <div class="bar"><div style="width:${w.capacity_pct}%;background:var(--accent);"></div></div>
+    </div>
+  `).join('');
+
+  document.getElementById('baysGrid').innerHTML = STATE.dock_bays.map(b => `
+    <div class="bay ${esc(b.status)}" onclick="toggleBay('${esc(b.bay_id)}')">
+      <strong style="display:block;font-size:13px;">${esc(b.bay_id)}</strong>
+      <small style="font-size:11px;color:var(--ink-soft);">${esc(b.truck_no)}</small>
+    </div>
+  `).join('');
+
+  document.getElementById('inventoryTbody').innerHTML = STATE.inventory.map(it => {
+    const low = it.qty <= it.reorder_level;
     return `
       <tr>
-        <td><strong>${u.name}</strong><span class="sub">${u.email}</span></td>
-        <td style="color:var(--accent);font-weight:700;">${u.code}</td>
-        <td>
-          <span id="pmask-${realIdx}">••••••••</span>
-          <a style="margin-left:6px;font-size:11px;" onclick="revealPass(${realIdx})">Show</a>
-        </td>
-        <td style="text-transform:capitalize;">${u.role}</td>
-        <td>${u.hub}</td>
-        <td>${pillHtml(u.status)}</td>
-        <td>${isAdmin ? `<a onclick="openUserModal(${realIdx})">Edit</a>` : '<span style="color:var(--muted);">View only</span>'}</td>
+        <td><strong>${esc(it.sku_id)}</strong> · ${esc(it.product_name)}</td>
+        <td><span class="pill p-lav">Class ${esc(it.abc_class)}</span></td>
+        <td>${esc(it.warehouse_name)}</td>
+        <td><strong style="color:${low ? 'var(--rose)' : 'var(--accent)'};">${it.qty}</strong> / ${it.reorder_level}</td>
+        <td>${esc(it.expiry_date)}</td>
+        <td><a onclick="adjustStock('${esc(it.sku_id)}', 100)">+100 Restock</a></td>
       </tr>
     `;
   }).join('');
+
+  // Suppliers
+  document.getElementById('suppliersTbody').innerHTML = STATE.suppliers.map(s => `
+    <tr><td><strong>${esc(s.name)}</strong><span class="sub">${esc(s.city)}</span></td><td>${esc(s.gstin)}</td><td>${esc(s.lead_time)}</td><td>${esc(s.on_time_pct)}</td><td>${esc(s.rating)}</td><td><strong>${esc(s.rfq_quote)}</strong></td></tr>
+  `).join('');
+
+  // Admin Users & Audit Logs
+  document.getElementById('usersTbody').innerHTML = STATE.users.map(u => `
+    <tr>
+      <td><strong>${esc(u.full_name)}</strong><span class="sub">${esc(u.email)}</span></td>
+      <td style="color:var(--accent);font-weight:700;">${esc(u.user_code)}</td>
+      <td style="text-transform:capitalize;">${esc(u.role)}</td>
+      <td>${esc(u.hub_assigned)}</td>
+      <td>${pill(u.status)}</td>
+      <td><a onclick='openUserModal(${JSON.stringify(u).replace(/'/g, "&#39;")})'>Edit ID / Reset Pass</a></td>
+    </tr>
+  `).join('');
+
+  document.getElementById('auditLogsList').innerHTML = STATE.audit_logs.map(l => `
+    <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px;">
+      <span><strong style="color:var(--accent);">[${esc(l.action_type)}]</strong> ${esc(l.actor_code)} — ${esc(l.details)}</span>
+      <span style="color:var(--muted);">${new Date(l.created_at).toLocaleTimeString()}</span>
+    </div>
+  `).join('');
+
+  renderMaps();
 }
 
-function revealPass(idx) {
-  if (currentUser.role !== 'admin') { showToast('⛔ Only Admin can view other users passwords.'); return; }
-  const el = document.getElementById(`pmask-${idx}`);
-  el.innerText = el.innerText === '••••••••' ? USERS[idx].pass : '••••••••';
+/* ============================================================================
+   4. REAL LIVE LEAFLET GPS MAP + BROWSER GEOLOCATION
+============================================================================ */
+function renderMaps() {
+  ['dashMap', 'fleetMap'].forEach(elId => {
+    const el = document.getElementById(elId);
+    if (!el || el.offsetParent === null) return;
+    let mapObj = elId === 'dashMap' ? dashMap : fleetMap;
+    if (!mapObj) {
+      mapObj = L.map(elId).setView([22.3072, 73.1812], 7);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(mapObj);
+      if (elId === 'dashMap') dashMap = mapObj; else fleetMap = mapObj;
+    }
+    mapObj.eachLayer(l => { if (l instanceof L.Marker) mapObj.removeLayer(l); });
+    STATE.users.forEach(u => {
+      if (u.lat && u.lng) {
+        L.marker([u.lat, u.lng]).addTo(mapObj)
+          .bindPopup(`<strong>${esc(u.full_name)}</strong> (${esc(u.user_code)})<br>${esc(u.role.toUpperCase())} · ${esc(u.hub_assigned)}`);
+      }
+    });
+    mapObj.invalidateSize();
+  });
 }
 
-function openUserModal(idx) {
-  if (currentUser.role !== 'admin') { showToast('⛔ Admin privileges required.'); return; }
-  document.getElementById('uIdx').value = idx;
-  if (idx === -1) {
-    document.getElementById('userModalTitle').innerHTML = '<i class="fas fa-user-plus"></i> Add New User';
-    document.getElementById('uName').value = '';
-    document.getElementById('uEmail').value = '';
-    document.getElementById('uCode').value = 'USR-' + Math.floor(500 + Math.random() * 400);
-    document.getElementById('uPass').value = 'Haulio@2026';
-    document.getElementById('uRole').value = 'driver';
-    document.getElementById('uStatus').value = 'Active';
-    document.getElementById('uHub').value = 'Warehouse A';
-  } else {
-    const u = USERS[idx];
-    document.getElementById('userModalTitle').innerHTML = `<i class="fas fa-user-pen"></i> Edit ${u.name}`;
-    document.getElementById('uName').value = u.name;
-    document.getElementById('uEmail').value = u.email;
-    document.getElementById('uCode').value = u.code;
-    document.getElementById('uPass').value = u.pass;
-    document.getElementById('uRole').value = u.role;
-    document.getElementById('uStatus').value = u.status;
-    document.getElementById('uHub').value = u.hub;
+function shareMyGps() {
+  if (!navigator.geolocation) { showToast('Geolocation not supported by browser'); return; }
+  showToast('📡 Acquiring live GPS coordinates...');
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const { latitude, longitude } = pos.coords;
+    const { error } = await sb.rpc('rpc_update_gps', { p_token: SESSION_TOKEN, p_lat: latitude, p_lng: longitude });
+    if (error) { showToast(error.message); return; }
+    showToast(`📍 Live GPS synced: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+    await refreshAll();
+  }, () => showToast('Location permission denied by browser'));
+}
+
+/* ============================================================================
+   5. INDIVIDUAL 1-ON-1 DRIVER CHAT & CUSTOM GROUP CHAT
+============================================================================ */
+async function refreshChats() {
+  if (!SESSION_TOKEN) return;
+  const { data, error } = await sb.rpc('rpc_get_my_chats', { p_token: SESSION_TOKEN });
+  if (error) return;
+  CHAT.rooms = data.rooms || [];
+  CHAT.messages = data.messages || [];
+  renderChatUI();
+}
+
+function renderChatUI() {
+  document.getElementById('myChatRooms').innerHTML = CHAT.rooms.length
+    ? CHAT.rooms.map(r => `
+        <div class="chat-item ${r.id === CHAT.activeRoomId ? 'active' : ''}" onclick="selectRoom('${r.id}')">
+          <span><i class="fas ${r.room_type === 'group' ? 'fa-users' : 'fa-user'}"></i> ${esc(r.room_name)}</span>
+          <span class="pill p-gray">${r.room_type.toUpperCase()}</span>
+        </div>
+      `).join('')
+    : '<small style="color:var(--muted);font-size:11px;padding:6px;">No active chats yet. Click a user below or create a group.</small>';
+
+  document.getElementById('directUserList').innerHTML = STATE.users
+    .filter(u => u.user_code !== STATE.me.user_code)
+    .map(u => `
+      <div class="chat-item" onclick="startDmWith('${esc(u.user_code)}','${esc(u.full_name)}')">
+        <span>${esc(u.full_name)} <small style="color:var(--muted);">(${esc(u.role)})</small></span>
+        <i class="fas fa-paper-plane" style="font-size:11px;"></i>
+      </div>
+    `).join('');
+
+  const room = CHAT.rooms.find(r => r.id === CHAT.activeRoomId);
+  if (!room) {
+    document.getElementById('chatMsgs').innerHTML = '<div style="margin:auto;color:var(--muted);font-size:13px;">Select a private driver chat or group from the left panel.</div>';
+    return;
   }
+  document.getElementById('activeRoomTitle').innerText = room.room_name;
+  document.getElementById('activeRoomMembers').innerText = `Members: ${(room.members || []).join(', ')}`;
+
+  const msgs = CHAT.messages.filter(m => m.room_id === room.id);
+  const feed = document.getElementById('chatMsgs');
+  feed.innerHTML = msgs.map(m => `
+    <div class="bubble ${m.sender_code === STATE.me.user_code ? 'me' : ''}">
+      <small><strong>${esc(m.sender_name)}</strong> (${esc(m.sender_code)}) · ${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</small>
+      <div>${esc(m.message_text)}</div>
+    </div>
+  `).join('');
+  feed.scrollTop = feed.scrollHeight;
+}
+
+function selectRoom(id) { CHAT.activeRoomId = id; renderChatUI(); }
+
+async function startDmWith(targetCode, targetName) {
+  const { data, error } = await sb.rpc('rpc_create_chat_room', {
+    p_token: SESSION_TOKEN, p_type: 'dm', p_name: `DM · ${targetName}`, p_member_codes: [targetCode]
+  });
+  if (error) { showToast(error.message); return; }
+  CHAT.activeRoomId = data.room_id;
+  go('chat');
+  await refreshChats();
+}
+
+function openGroupModal() {
+  document.getElementById('groupNameInput').value = '';
+  document.getElementById('groupMembersCheckboxes').innerHTML = STATE.users
+    .filter(u => u.user_code !== STATE.me.user_code)
+    .map(u => `
+      <label style="display:flex;align-items:center;gap:8px;padding:6px 4px;font-size:12.5px;cursor:pointer;">
+        <input type="checkbox" class="grp-chk" value="${esc(u.user_code)}">
+        <span><strong>${esc(u.full_name)}</strong> (${esc(u.user_code)} · ${esc(u.role)})</span>
+      </label>
+    `).join('');
+  openModal('groupModal');
+}
+
+async function createGroupChat() {
+  const name = document.getElementById('groupNameInput').value.trim();
+  const members = Array.from(document.querySelectorAll('.grp-chk:checked')).map(c => c.value);
+  if (!name || members.length === 0) { showToast('Enter a group name and select at least 1 member.'); return; }
+
+  const { data, error } = await sb.rpc('rpc_create_chat_room', {
+    p_token: SESSION_TOKEN, p_type: 'group', p_name: name, p_member_codes: members
+  });
+  if (error) { showToast(error.message); return; }
+  closeModal('groupModal');
+  CHAT.activeRoomId = data.room_id;
+  await refreshChats();
+  showToast(`Group "${name}" created!`);
+}
+
+async function sendChatMsg() {
+  if (!CHAT.activeRoomId) { showToast('Select a chat room first.'); return; }
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if (!text) return;
+
+  const { error } = await sb.rpc('rpc_send_chat_message', {
+    p_token: SESSION_TOKEN, p_room_id: CHAT.activeRoomId, p_text: text, p_priority: 'Normal'
+  });
+  if (error) { showToast(error.message); return; }
+  inp.value = '';
+  await refreshChats();
+}
+
+/* ============================================================================
+   6. CRUD ACTIONS (USERS, CREDENTIALS, SHIPMENTS, BAYS, STOCK, POD)
+============================================================================ */
+function openUserModal(u) {
+  document.getElementById('uId').value = u ? u.id : '';
+  document.getElementById('userModalTitle').innerText = u ? `Edit ${u.full_name}` : 'Create New User';
+  document.getElementById('uName').value = u ? u.full_name : '';
+  document.getElementById('uEmail').value = u ? u.email : '';
+  document.getElementById('uCode').value = u ? u.user_code : '';
+  document.getElementById('uPass').value = '';
+  document.getElementById('uRole').value = u ? u.role : 'driver';
+  document.getElementById('uStatus').value = u ? u.status : 'Active';
+  document.getElementById('uHub').value = u ? u.hub_assigned : 'Warehouse A';
   openModal('userModal');
 }
 
-function saveAdminUser() {
-  if (currentUser.role !== 'admin' || !allowRequest()) return;
-  const idx = parseInt(document.getElementById('uIdx').value, 10);
-  const name = clean(document.getElementById('uName').value);
-  const email = clean(document.getElementById('uEmail').value);
-  const code = clean(document.getElementById('uCode').value);
-  const pass = document.getElementById('uPass').value.trim();
-  const role = document.getElementById('uRole').value;
-  const status = document.getElementById('uStatus').value;
-  const hub = clean(document.getElementById('uHub').value);
-
-  if (!name || !email || !code || !pass) { showToast('❌ Name, Email, User ID and Password are required.'); return; }
-
-  if (idx === -1) {
-    USERS.push({ name, email, code, pass, role, hub, status, last: 'Just now' });
-    showToast(`✅ Created user ${name} (${code})`);
-  } else {
-    USERS[idx] = { ...USERS[idx], name, email, code, pass, role, hub, status };
-    showToast(`✅ Updated ${name}'s ID & Password`);
-  }
+async function saveAdminUser() {
+  const targetId = document.getElementById('uId').value || null;
+  const payload = {
+    p_token: SESSION_TOKEN,
+    p_target_id: targetId,
+    p_full_name: document.getElementById('uName').value.trim(),
+    p_email: document.getElementById('uEmail').value.trim(),
+    p_user_code: document.getElementById('uCode').value.trim(),
+    p_password: document.getElementById('uPass').value,
+    p_role: document.getElementById('uRole').value,
+    p_hub: document.getElementById('uHub').value.trim(),
+    p_status: document.getElementById('uStatus').value
+  };
+  if (!targetId && !payload.p_password) { showToast('Password is required for new users.'); return; }
+  const { error } = await sb.rpc('rpc_admin_upsert_user', payload);
+  if (error) { showToast(error.message); return; }
   closeModal('userModal');
-  renderUsers('All');
+  await refreshAll();
+  showToast('User saved with salted bcrypt hash!');
 }
 
-function updateOwnCredentials() {
-  if (!allowRequest()) return;
-  const name = clean(document.getElementById('myName').value);
-  const email = clean(document.getElementById('myEmail').value);
-  const code = clean(document.getElementById('myCode').value);
-  const curr = document.getElementById('myCurrPass').value;
-  const next = document.getElementById('myNewPass').value;
-  const conf = document.getElementById('myConfPass').value;
+async function saveOwnCredentials() {
+  const newPass = document.getElementById('myNewPass').value;
+  const confPass = document.getElementById('myConfPass').value;
+  if (newPass && newPass !== confPass) { showToast('New passwords do not match.'); return; }
 
-  if (curr !== currentUser.pass) { showToast('❌ Current password does not match.'); return; }
-  if (!name || !email || !code) { showToast('❌ Name, Email and User ID are required.'); return; }
-  if (USERS.some(u => u !== currentUser && (u.code.toLowerCase() === code.toLowerCase() || u.email.toLowerCase() === email.toLowerCase()))) {
-    showToast('❌ That User ID or Email is already in use.'); return;
-  }
-  if (next) {
-    if (next !== conf) { showToast('❌ New passwords do not match.'); return; }
-    currentUser.pass = next;
-  }
-  currentUser.name = name;
-  currentUser.email = email;
-  currentUser.code = code;
-  loginAsUser(currentUser);
-  showToast('✅ Your User ID & Password have been updated!');
-}
-
-/* ============================================================================
-   8. SHIPMENTS, WAREHOUSES, DRIVERS & CHAT
-============================================================================ */
-function renderShipments(filter, chipEl) {
-  if (chipEl) {
-    document.querySelectorAll('#shipFilterChips .chip').forEach(c => c.classList.remove('active'));
-    chipEl.classList.add('active');
-  }
-  let list = currentUser.role === 'driver' ? SHIPMENTS.filter(s => s.driverCode === currentUser.code) : SHIPMENTS;
-  if (filter && filter !== 'All') list = list.filter(s => s.status === filter);
-
-  document.getElementById('shipmentsTbody').innerHTML = list.map(s => `
-    <tr>
-      <td><strong>${s.id}</strong><span class="sub">${s.eway}</span></td>
-      <td>${s.origin} → <strong>${s.dest}</strong></td>
-      <td>${s.driver}<span class="sub">${s.vehicle}</span></td>
-      <td>${s.cargo}<span class="sub">${s.temp}</span></td>
-      <td>${pillHtml(s.status)}</td>
-      <td>${s.eta}</td>
-      <td>
-        <a onclick="openEway('${s.id}')">E-Way</a>
-        ${s.status !== 'Delivered' ? ` · <a onclick="openPodModal('${s.id}')">POD</a>` : ''}
-      </td>
-    </tr>
-  `).join('');
-}
-
-function createNewShipment() {
-  if (!allowRequest()) return;
-  const origin = document.getElementById('nsOrigin').value;
-  const dest = clean(document.getElementById('nsDest').value) || 'Surat, GJ';
-  const [driverCode, driver] = document.getElementById('nsDriver').value.split('|');
-  const cargo = clean(document.getElementById('nsCargo').value);
-  const newId = '#HL-' + Math.floor(3422 + Math.random() * 500);
-
-  SHIPMENTS.unshift({
-    id: newId, eway: 'EWB-' + Math.floor(781920500 + Math.random() * 9000),
-    origin, dest, driverCode, driver, vehicle: 'GJ-06-XX-8421',
-    cargo, temp: 'Ambient', status: 'In transit', eta: '2h 15m'
+  const { error } = await sb.rpc('rpc_self_update_credentials', {
+    p_token: SESSION_TOKEN,
+    p_curr_password: document.getElementById('myCurrPass').value,
+    p_new_name: document.getElementById('myName').value.trim(),
+    p_new_email: document.getElementById('myEmail').value.trim(),
+    p_new_code: document.getElementById('myCode').value.trim(),
+    p_new_password: newPass
   });
+  if (error) { showToast(error.message); return; }
+  document.getElementById('myCurrPass').value = '';
+  document.getElementById('myNewPass').value = '';
+  document.getElementById('myConfPass').value = '';
+  await refreshAll();
+  showToast('Your ID & Password were updated securely!');
+}
+
+async function createShipment() {
+  const [driverCode, driverName] = document.getElementById('nsDriver').value.split('|');
+  const { error } = await sb.rpc('rpc_create_shipment', {
+    p_token: SESSION_TOKEN,
+    p_origin: document.getElementById('nsOrigin').value,
+    p_dest: document.getElementById('nsDest').value || 'Surat, GJ',
+    p_driver_code: driverCode, p_driver_name: driverName,
+    p_vehicle: document.getElementById('nsVehicle').value,
+    p_cargo: document.getElementById('nsCargo').value,
+    p_temp: 'Ambient', p_freight: Number(document.getElementById('nsFreight').value) || 0
+  });
+  if (error) { showToast(error.message); return; }
   closeModal('newShipModal');
-  renderShipments('All');
-  renderDashboard();
-  showToast(`🚛 Dispatched ${newId} with E-Way Bill!`);
+  await refreshAll();
+  showToast('Shipment dispatched & saved to Supabase!');
 }
 
-function renderDrivers() {
-  document.getElementById('driversList').innerHTML = USERS.filter(u => u.role === 'driver').map(d => `
-    <div class="person">
-      <div class="av" style="background:var(--accent-soft);color:var(--accent);">${d.code.slice(-2)}</div>
-      <div class="info"><strong>${d.name} (${d.code})</strong><small>${d.hub} · ${d.email}</small></div>
-      ${pillHtml(d.status)}
-      <span class="meta">4.9 ★</span>
-    </div>
-  `).join('');
+async function toggleBay(bayId) {
+  await sb.rpc('rpc_toggle_bay', { p_token: SESSION_TOKEN, p_bay_id: bayId });
+  await refreshAll();
 }
 
-function triggerSOS() {
-  MESSAGES.push({
-    ch: '#general-dispatch', sender: currentUser.name, code: currentUser.code,
-    text: `🚨 DELAY / SOS ALERT from ${currentUser.name} (${currentUser.code}): Traffic congestion on active route.`,
-    time: new Date().toTimeString().slice(0, 5), urgent: true
-  });
-  showToast('🚨 Delay alert broadcast to Team Chat!');
+async function adjustStock(skuId, delta) {
+  await sb.rpc('rpc_adjust_stock', { p_token: SESSION_TOKEN, p_sku_id: skuId, p_delta: delta });
+  await refreshAll();
+  showToast(`Restocked ${skuId} (+${delta})`);
 }
 
-function renderWarehouses() {
-  document.getElementById('baysGrid').innerHTML = BAYS.map((b, i) => `
-    <div class="bay ${b.state}" onclick="toggleBay(${i})">
-      <strong style="display:block;font-size:13px;">${b.name}</strong>
-      <small style="font-size:11px;color:var(--ink-soft);">${b.truck}</small>
-    </div>
-  `).join('');
-
-  document.getElementById('inventoryTbody').innerHTML = INVENTORY.map((it, idx) => {
-    const low = it.qty <= it.min;
-    return `
-      <tr>
-        <td><strong>${it.sku}</strong> · ${it.name}</td>
-        <td><span class="pill ${it.abc === 'A' ? 'p-lav' : 'p-blue'}">Class ${it.abc}</span></td>
-        <td>${it.wh}</td>
-        <td><strong style="color:${low ? 'var(--rose)' : 'var(--accent)'};">${it.qty}</strong> / ${it.min}</td>
-        <td>${it.exp}</td>
-        <td>${low ? `<a onclick="reorderOne(${idx})">+ Reorder PO</a>` : '<span class="pill p-green">Optimal</span>'}</td>
-      </tr>
-    `;
-  }).join('');
-}
-
-function toggleBay(i) {
-  BAYS[i].state = BAYS[i].state === 'free' ? 'busy' : 'free';
-  BAYS[i].truck = BAYS[i].state === 'busy' ? 'GJ-06-NEW-104' : 'Available';
-  renderWarehouses();
-  showToast(`${BAYS[i].name} is now ${BAYS[i].state.toUpperCase()}`);
-}
-
-function reorderOne(idx) {
-  INVENTORY[idx].qty += 150;
-  renderWarehouses();
-  showToast(`📦 Purchase Order issued for ${INVENTORY[idx].sku} (+150 units)`);
-}
-
-function autoReorderLowStock() {
-  INVENTORY.forEach(it => { if (it.qty <= it.min) it.qty += 150; });
-  renderWarehouses();
-  showToast('⚡ Auto-reordered all low-stock SKUs!');
-}
-
-function simulateScan() {
-  INVENTORY[1].qty += 50;
-  closeModal('qrModal');
-  renderWarehouses();
-  showToast('📷 Scanned SKU-102: +50 units added!');
-}
-
-/* ============================================================================
-   9. INBUILT CHAT WITH SLASH COMMANDS
-============================================================================ */
-function setChannel(ch, el) {
-  activeChannel = ch;
-  document.querySelectorAll('.chat-ch').forEach(c => c.classList.remove('active'));
-  el.classList.add('active');
-  renderChat();
-}
-
-function renderChat() {
-  const box = document.getElementById('chatMsgs');
-  const list = MESSAGES.filter(m => m.ch === activeChannel || activeChannel === '#general-dispatch');
-  box.innerHTML = list.map(m => `
-    <div class="bubble ${m.code === currentUser.code ? 'me' : ''} ${m.urgent ? 'urgent' : ''}">
-      <small><strong>${m.sender}</strong> (${m.code}) · ${m.time}</small>
-      <div>${m.text}</div>
-    </div>
-  `).join('');
-  box.scrollTop = box.scrollHeight;
-}
-
-function quickChat(txt, prio) {
-  document.getElementById('chatInput').value = txt;
-  sendChat(prio === 'Urgent');
-}
-
-function sendChat(isUrgent = false) {
-  if (!allowRequest()) return;
-  const inp = document.getElementById('chatInput');
-  const raw = clean(inp.value);
-  if (!raw) return;
-  const now = new Date().toTimeString().slice(0, 5);
-
-  MESSAGES.push({ ch: activeChannel, sender: currentUser.name, code: currentUser.code, text: raw, time: now, urgent: isUrgent });
-
-  if (raw.startsWith('/track')) {
-    const id = raw.split(' ')[1] || '#HL-3420';
-    const s = SHIPMENTS.find(x => x.id.toLowerCase() === id.toLowerCase());
-    MESSAGES.push({
-      ch: activeChannel, sender: 'Haulio Bot', code: 'BOT', time: now, urgent: false,
-      text: s ? `🛰️ ${s.id}: <strong>${s.status}</strong> · Driver: ${s.driver} (${s.vehicle}) · Temp: ${s.temp} · ETA: ${s.eta}` : `Shipment ${id} not found.`
-    });
-  } else if (raw.startsWith('/stock')) {
-    const sku = raw.split(' ')[1] || 'SKU-102';
-    const it = INVENTORY.find(x => x.sku.toLowerCase() === sku.toLowerCase());
-    MESSAGES.push({
-      ch: activeChannel, sender: 'Haulio Bot', code: 'BOT', time: now, urgent: false,
-      text: it ? `📦 ${it.sku} (${it.name}): <strong>${it.qty} units</strong> in ${it.wh}` : `SKU ${sku} not found.`
-    });
-  }
-
-  inp.value = '';
-  renderChat();
-}
-
-/* ============================================================================
-   10. MODALS, POD SIGNATURE & CUSTOM THEME ENGINE
-============================================================================ */
-function openModal(id) { document.getElementById(id).classList.add('open'); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
-function openEway(id) {
-  const s = SHIPMENTS.find(x => x.id === id) || SHIPMENTS[0];
-  document.getElementById('ewayBody').innerHTML = `
-    <div style="background:var(--surface-2);padding:16px;border-radius:16px;border:1px solid var(--line);margin-bottom:12px;">
-      <div><strong>GST E-Way Bill:</strong> <span style="color:var(--accent);font-weight:700;">${s.eway}</span></div>
-      <div><strong>Shipment:</strong> ${s.id} (${s.origin} → ${s.dest})</div>
-      <div><strong>Driver & Vehicle:</strong> ${s.driver} · ${s.vehicle}</div>
-      <div><strong>Cargo & Temp:</strong> ${s.cargo} · ${s.temp}</div>
-    </div>
-    <div style="background:var(--accent-soft);padding:12px;border-radius:12px;color:var(--accent);font-size:12px;">
-      <strong>Customer Tracking Link:</strong><br>https://haulio.co/track/${s.id.replace('#','')}
-    </div>
-  `;
-  openModal('ewayModal');
-}
-
-let podTarget = '#HL-3420';
-function openPodModal(id) {
-  podTarget = id;
-  document.getElementById('podShipLbl').innerText = id;
-  clearSig();
-  openModal('podModal');
-}
-function clearSig() {
-  const c = document.getElementById('sigPad');
-  c.getContext('2d').clearRect(0, 0, c.width, c.height);
-}
+let podShipId = '';
+function openPodModal(id) { podShipId = id; document.getElementById('podShipLbl').innerText = id; clearSig(); openModal('podModal'); }
+function clearSig() { const c = document.getElementById('sigPad'); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
 (function() {
-  const c = document.getElementById('sigPad');
-  const ctx = c.getContext('2d');
-  let draw = false;
-  c.addEventListener('pointerdown', e => { draw = true; ctx.strokeStyle = '#2e6b3e'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); });
-  c.addEventListener('pointermove', e => { if (draw) { ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); } });
-  window.addEventListener('pointerup', () => draw = false);
+  const c = document.getElementById('sigPad'), ctx = c.getContext('2d');
+  let d = false;
+  c.addEventListener('pointerdown', e => { d = true; ctx.strokeStyle = '#2e6b3e'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); });
+  c.addEventListener('pointermove', e => { if (d) { ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); } });
+  window.addEventListener('pointerup', () => d = false);
 })();
-function confirmPod() {
-  const s = SHIPMENTS.find(x => x.id === podTarget);
-  if (s) { s.status = 'Delivered'; s.eta = '—'; }
+async function confirmPod() {
+  const sig = document.getElementById('sigPad').toDataURL();
+  await sb.rpc('rpc_complete_pod', { p_token: SESSION_TOKEN, p_shipment_id: podShipId, p_signature: sig });
   closeModal('podModal');
-  renderShipments('All');
-  renderDashboard();
-  showToast(`✅ Digital POD captured for ${podTarget}!`);
+  await refreshAll();
+  showToast(`POD saved to database for ${podShipId}!`);
 }
 
-// Custom Color & Theme Engine
+/* ============================================================================
+   7. THEME STUDIO & HELPERS
+============================================================================ */
 function setAccent(hex) {
   document.documentElement.style.setProperty('--accent', hex);
   document.documentElement.style.setProperty('--accent-soft', hex + '22');
   localStorage.setItem('haulio_accent', hex);
 }
-function setCustomBg(hex) {
-  document.documentElement.style.setProperty('--bg', hex);
-  localStorage.setItem('haulio_bg', hex);
-}
-function setCustomSurf(hex) {
-  document.documentElement.style.setProperty('--surface', hex);
-  localStorage.setItem('haulio_surf', hex);
-}
-function applyPresetTheme(t) {
+function applyTheme(t) {
   if (t === 'dark') {
-    setCustomBg('#0c0e12'); setCustomSurf('#131720');
+    document.documentElement.style.setProperty('--bg', '#0c0e12');
+    document.documentElement.style.setProperty('--surface', '#131720');
     document.documentElement.style.setProperty('--surface-2', '#1a1f2b');
     document.documentElement.style.setProperty('--ink', '#f3f5f8');
     document.documentElement.style.setProperty('--ink-soft', '#a6b0c3');
     document.documentElement.style.setProperty('--line', '#252c3b');
-  } else if (t === 'midnight') {
-    setCustomBg('#070b14'); setCustomSurf('#0e1525');
-    document.documentElement.style.setProperty('--surface-2', '#151f36');
-    document.documentElement.style.setProperty('--ink', '#e2e8f0');
-    document.documentElement.style.setProperty('--ink-soft', '#94a3b8');
-    document.documentElement.style.setProperty('--line', '#1e293b');
   } else {
-    resetTheme();
+    ['--bg','--surface','--surface-2','--ink','--ink-soft','--line'].forEach(k => document.documentElement.style.removeProperty(k));
   }
-  showToast(`🎨 Applied ${t.toUpperCase()} theme`);
 }
-function resetTheme() {
-  ['--accent','--accent-soft','--bg','--surface','--surface-2','--ink','--ink-soft','--line'].forEach(v => document.documentElement.style.removeProperty(v));
-  localStorage.clear();
-}
-
-function globalSearch(q) {
-  q = q.trim().toLowerCase();
-  if (!q) return;
-  if (q.startsWith('sku')) { go('warehouses'); return; }
-  if (q.includes('@') || q.startsWith('adm') || q.startsWith('drv')) { if (currentUser.role === 'admin') go('users'); return; }
-  go('shipments');
-}
-
-function exportCsv() {
-  const rows = [['ID','EWay','Origin','Destination','Driver','Status'], ...SHIPMENTS.map(s => [s.id, s.eway, s.origin, s.dest, s.driver, s.status])];
-  const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'haulio_shipments.csv'; a.click();
-  showToast('📥 Exported haulio_shipments.csv');
-}
-
-function exportUsersCsv() {
-  const rows = [['Name','Email','UserID','Role','Hub','Status'], ...USERS.map(u => [u.name, u.email, u.code, u.role, u.hub, u.status])];
-  const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'haulio_users.csv'; a.click();
-  showToast('📥 Exported haulio_users.csv');
-}
-
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function globalSearch(q) { if (q.trim()) go('shipments'); }
 function showToast(msg) {
   const t = document.getElementById('toast');
   document.getElementById('toastMsg').innerText = msg;
@@ -1894,19 +1207,8 @@ function showToast(msg) {
   setTimeout(() => t.classList.remove('show'), 3200);
 }
 
-/* ============================================================================
-   11. INIT
-============================================================================ */
-document.querySelectorAll('#roleBtns button').forEach(b => {
-  b.addEventListener('click', () => {
-    const match = USERS.find(u => u.role === b.dataset.role) || USERS[0];
-    loginAsUser(match);
-  });
-});
-
-renderDemoPills();
-// Starts on Login Screen first; background workspace already initialized cleanly
-loginAsUser(USERS[0]);
+if (localStorage.getItem('haulio_accent')) setAccent(localStorage.getItem('haulio_accent'));
+if (SESSION_TOKEN) refreshAll();
 </script>
 </body>
 </html>
